@@ -188,6 +188,42 @@ GridLayout {
         }
     }
 
+    component LevelSlider: RowLayout {
+        id: level
+
+        required property string label
+        required property int amount
+        signal changedByUser(int amount)
+
+        Layout.fillWidth: true
+
+        Label {
+            text: level.label
+            color: root.colors.text
+            wrapMode: Text.WordWrap
+            Layout.preferredWidth: TypographyScale.pixels(150)
+            Layout.maximumWidth: TypographyScale.pixels(170)
+        }
+
+        GlassSlider {
+            id: levelSlider
+            Layout.fillWidth: true
+            from: 0
+            to: 100
+            stepSize: 1
+            value: level.amount
+            Accessible.name: level.label
+            onMoved: level.changedByUser(Math.round(value))
+        }
+
+        NumeralLabel {
+            Layout.preferredWidth: TypographyScale.pixels(30)
+            horizontalAlignment: Text.AlignRight
+            valueText: String(Math.round(levelSlider.value))
+            color: root.colors.muted
+        }
+    }
+
     component MaterialColorField: ColumnLayout {
         id: field
 
@@ -444,6 +480,80 @@ GridLayout {
                 model: MaterialTheme.fracturedFinishChoices
                 selection: MaterialTheme.fracturedFinish
                 onChosen: value => MaterialTheme.fracturedFinish = value
+            }
+
+            ColumnLayout {
+                objectName: "hyperGlassSettings"
+                visible: root.colors.layout === "fracturedPearl" && MaterialTheme.fracturedFinish === "hyperglass"
+                Layout.fillWidth: true
+                spacing: 8
+
+                Heading { text: qsTr("HyperGlass") }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    color: root.colors.muted
+                    text: qsTr("HyperGlass bends and frosts your wallpaper behind each window, live wallpapers included. Text stays readable: the glass dims only the parts of your wallpaper too bright behind it.")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: typeof desktopPicture !== "undefined" && !desktopPicture.available
+                    wrapMode: Text.WordWrap
+                    color: root.colors.text
+                    text: qsTr("Auralis cannot read your wallpaper yet, so the panels use Frosted Glass for now.")
+                }
+                IndicatorChoice {
+                    objectName: "hyperGlassStructure"
+                    label: qsTr("Glass structure")
+                    model: MaterialTheme.hyperGlassStructures
+                    selection: MaterialTheme.hyperGlass.structure
+                    onChosen: value => MaterialTheme.setHyperGlass("structure", value)
+                }
+                IndicatorChoice {
+                    objectName: "hyperGlassBody"
+                    visible: MaterialTheme.hyperGlass.structure === "fractured"
+                    label: qsTr("Window body behind the shards")
+                    model: MaterialTheme.hyperGlassBodies
+                    selection: MaterialTheme.hyperGlass.body
+                    onChosen: value => MaterialTheme.setHyperGlass("body", value)
+                }
+                Repeater {
+                    model: [
+                        {key: "frost", label: qsTr("Frost")},
+                        {key: "tint", label: qsTr("Tint")},
+                        {key: "refraction", label: qsTr("Edge refraction")},
+                        {key: "saturation", label: qsTr("Color saturation")},
+                        {key: "wash", label: qsTr("Surface wash")}
+                    ]
+                    delegate: LevelSlider {
+                        required property var modelData
+                        objectName: "hyperGlass-" + modelData.key
+                        label: modelData.label
+                        amount: MaterialTheme.hyperGlass[modelData.key]
+                        onChangedByUser: amount => MaterialTheme.setHyperGlass(modelData.key, amount)
+                    }
+                }
+                GlassSwitch {
+                    objectName: "hyperGlassFlatWhenMaximized"
+                    Layout.fillWidth: true
+                    text: qsTr("Turn off edge refraction in maximized windows")
+                    checked: MaterialTheme.hyperGlass.flatWhenMaximized
+                    onToggled: MaterialTheme.setHyperGlass("flatWhenMaximized", checked)
+                }
+                GlassSwitch {
+                    objectName: "hyperGlassFreezeInBackground"
+                    Layout.fillWidth: true
+                    text: qsTr("Freeze the glass while not in front")
+                    checked: MaterialTheme.hyperGlass.freezeInBackground
+                    onToggled: MaterialTheme.setHyperGlass("freezeInBackground", checked)
+                }
+                GlassButton {
+                    objectName: "hyperGlassReset"
+                    text: qsTr("Reset to defaults")
+                    enabled: Object.keys(MaterialTheme.defaultHyperGlass)
+                        .some(key => MaterialTheme.hyperGlass[key] !== MaterialTheme.defaultHyperGlass[key])
+                    onClicked: MaterialTheme.hyperGlass = MaterialTheme.defaultHyperGlass
+                }
             }
 
             Heading { text: qsTr("Layer and text colors") }

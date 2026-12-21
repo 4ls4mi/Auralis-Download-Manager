@@ -27,10 +27,33 @@ ApplicationWindow {
         ? "solid" : MaterialTheme.fracturedFinish
     property bool nativePanelShapeApplied: false
     property var acrylicPanels: []
-    readonly property bool acrylicRequested: acrylicMode && visible && visibility !== Window.Minimized
+    // HyperGlass needs the desktop picture; until it is read the panels keep the frosted finish.
+    readonly property bool hyperGlass: acrylicMode && acrylicFinish === "hyperglass"
+        && typeof desktopPicture !== "undefined" && desktopPicture.available
+    // A window with its own backdrop can be one slab of glass; the rest are always cut to panels.
+    property bool glassBackdrop: false
+    readonly property bool hyperGlassSlab: hyperGlass && glassBackdrop && MaterialTheme.hyperGlass.structure === "window"
+    // Behind fractured shards: "none", "plate", "frame" or "tray". A plate or a tray fills the
+    // window, so the window keeps its whole shape; a frame is cut out with the shards.
+    readonly property string hyperGlassBody: hyperGlass && glassBackdrop && !hyperGlassSlab
+        ? MaterialTheme.hyperGlass.body : "none"
+    readonly property bool hyperGlassBacked: hyperGlassBody === "plate" || hyperGlassBody === "tray"
+    readonly property bool panelCut: acrylicMode && !hyperGlassSlab && !hyperGlassBacked
+    readonly property bool glassFrozen: MaterialTheme.hyperGlass.freezeInBackground && !active
+    // A live wallpaper is read only while some window shows glass that follows it.
+    readonly property bool glassFollowing: hyperGlass && !glassFrozen && visible && visibility !== Window.Minimized
+    // Frozen glass keeps the picture it showed last.
+    property int glassRevision: 0
+    readonly property Image glassPicture: hyperGlass ? glassPictureSource : null
+    readonly property bool glassReady: hyperGlass && glassPictureSource.status === Image.Ready
+    // The client area's origin on the virtual desktop, in physical pixels, and its pixel ratio.
+    property real glassX: 0
+    property real glassY: 0
+    property real glassScale: 1
+    readonly property bool acrylicRequested: panelCut && visible && visibility !== Window.Minimized
         && !(Overlay.overlay?.visible ?? false)
     readonly property int frameCornerMask: {
-        if (acrylicMode || !frameShapingEnabled || visibility !== Window.Windowed)
+        if (panelCut || !(frameShapingEnabled || hyperGlassSlab || hyperGlassBacked) || visibility !== Window.Windowed)
             return 0
         return ({square: 0, top: 3, bottom: 12, all: 15})[WindowAppearance.cornerPlacement]
     }
@@ -74,13 +97,46 @@ ApplicationWindow {
         refreshFrameShape()
         scheduleFrameShapeRefresh()
     }
+    onPanelCutChanged: {
+        refreshFrameShape()
+        scheduleFrameShapeRefresh()
+    }
+
+    function refreshGlassPlacement() {
+        if (!hyperGlass || glassFrozen || !visible || visibility === Window.Minimized)
+            return
+        const placement = desktopPicture.placement(window)
+        if (placement.x !== glassX)
+            glassX = placement.x
+        if (placement.y !== glassY)
+            glassY = placement.y
+        if (placement.scale !== glassScale)
+            glassScale = placement.scale
+    }
+
+    onHyperGlassChanged: refreshGlassPlacement()
+    onGlassFrozenChanged: refreshGlassPlacement()
+    onGlassFollowingChanged: if (typeof desktopPicture !== "undefined") desktopPicture.follow(window, glassFollowing)
+    Component.onDestruction: if (typeof desktopPicture !== "undefined") desktopPicture.follow(window, false)
+
+    Binding {
+        target: window
+        property: "glassRevision"
+        value: window.hyperGlass ? desktopPicture.revision : window.glassRevision
+        when: window.hyperGlass && !window.glassFrozen
+        restoreMode: Binding.RestoreNone
+    }
     onAfterAnimating: if (acrylicRequested) refreshAcrylic()
 
     function scheduleFrameShapeRefresh() {
         frameShapeRefresh.restart()
     }
 
-    Component.onCompleted: scheduleFrameShapeRefresh()
+    Component.onCompleted: {
+        scheduleFrameShapeRefresh()
+        if (glassFollowing && typeof desktopPicture !== "undefined")
+            desktopPicture.follow(window, true)
+    }
     onFrameCornerMaskChanged: scheduleFrameShapeRefresh()
     onFrameCornerRadiusChanged: scheduleFrameShapeRefresh()
 
@@ -93,10 +149,26 @@ ApplicationWindow {
 
     Connections {
         target: window
-        function onWidthChanged() { window.scheduleFrameShapeRefresh() }
-        function onHeightChanged() { window.scheduleFrameShapeRefresh() }
-        function onVisibleChanged() { window.scheduleFrameShapeRefresh() }
-        function onScreenChanged() { window.scheduleFrameShapeRefresh() }
+        function onWidthChanged() { window.scheduleFrameShapeRefresh(); window.refreshGlassPlacement() }
+        function onHeightChanged() { window.scheduleFrameShapeRefresh(); window.refreshGlassPlacement() }
+        function onVisibleChanged() { window.scheduleFrameShapeRefresh(); window.refreshGlassPlacement() }
+        function onScreenChanged() { window.scheduleFrameShapeRefresh(); window.refreshGlassPlacement() }
+        // Windows built on this one keep their own handlers for these signals.
+        function onXChanged() { window.refreshGlassPlacement() }
+        function onYChanged() { window.refreshGlassPlacement() }
+        function onVisibilityChanged() { window.refreshGlassPlacement() }
+        function onActiveChanged() { window.refreshGlassPlacement() }
+    }
+
+    // One copy of the desktop picture per window, shared by every pane of glass in it.
+    Image {
+        id: glassPictureSource
+        parent: window.contentItem
+        visible: false
+        cache: false
+        mipmap: true
+        smooth: true
+        source: window.hyperGlass ? "image://auralis-desktop/" + window.glassRevision : ""
     }
 
     Binding on font {

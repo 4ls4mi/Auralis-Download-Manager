@@ -103,6 +103,7 @@ QtObject {
         target: MaterialTheme
         function onCurrentChanged() { root.store() }
         function onFracturedFinishChanged() { root.store() }
+        function onHyperGlassChanged() { root.store() }
         function onMdmModeChanged() { root.store() }
         function onTranslucencyChanged() { root.store() }
         function onTintColorChanged() { root.store() }
@@ -413,6 +414,7 @@ QtObject {
                 tint: colorText(MaterialTheme.tintColor),
                 colorTheme: MaterialTheme.colorTheme,
                 fracturedFinish: MaterialTheme.fracturedFinish,
+                hyperGlass: MaterialTheme.hyperGlass,
                 mdmMode: MaterialTheme.mdmMode,
                 forcedAccent: MaterialTheme.forcedAccent,
                 reducedMotion: MaterialTheme.reducedMotion,
@@ -461,6 +463,8 @@ QtObject {
             complete ? "system" : MaterialTheme.mdmMode)
         MaterialTheme.fracturedFinish = MaterialTheme.fracturedFinishFor(saved.fracturedFinish,
             complete ? MaterialTheme.defaultFracturedFinish : MaterialTheme.fracturedFinish)
+        MaterialTheme.hyperGlass = MaterialTheme.hyperGlassFor(saved.hyperGlass,
+            complete ? MaterialTheme.defaultHyperGlass : MaterialTheme.hyperGlass)
         MaterialTheme.progressPalette = paletteFor(saved.progressPalette,
             paletteFor(data["mh-glass-indicator"], complete ? "material" : MaterialTheme.progressPalette))
         MaterialTheme.connectionPalette = paletteFor(saved.connectionPalette,
@@ -529,6 +533,7 @@ QtObject {
             qt: {
                 material: material, tint: colorText(MaterialTheme.tintColor), progressShape: progressShape,
                 fracturedFinish: material === "fractured-pearl" ? MaterialTheme.fracturedFinish : undefined,
+                hyperGlass: material === "fractured-pearl" ? MaterialTheme.hyperGlass : undefined,
                 mdmMode: MaterialTheme.mdmMode,
                 progressLayout: progressLayout, progressThickness: progressThickness,
                 connectionBlockSize: connectionBlockSize, materialCustomization: materialCustomization(material),
@@ -563,8 +568,10 @@ QtObject {
         }
         if (!MaterialTheme.hasMaterial(material)) return false
         MaterialTheme.current = material
-        if (material === "fractured-pearl")
+        if (material === "fractured-pearl") {
             MaterialTheme.fracturedFinish = MaterialTheme.fracturedFinishFor(value.qt?.fracturedFinish, MaterialTheme.fracturedFinish)
+            MaterialTheme.hyperGlass = MaterialTheme.hyperGlassFor(value.qt?.hyperGlass, MaterialTheme.hyperGlass)
+        }
         MaterialTheme.mdmMode = validChoice(value.qt?.mdmMode, ["system", "light", "dark"], MaterialTheme.mdmMode)
         MaterialTheme.colorTheme = value.qt?.colorTheme === null ? null
             : validPalette(value.qt?.colorTheme) ? value.qt.colorTheme : value.palette

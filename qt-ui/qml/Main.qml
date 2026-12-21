@@ -23,6 +23,13 @@ AuralisWindow {
     frameShapingEnabled: !fracturedLayout
     acrylicMode: fracturedLayout && !wideSweepVisible
 
+    // Read the desktop picture only while HyperGlass is the chosen finish.
+    Binding {
+        target: desktopPicture
+        property: "watching"
+        value: MaterialTheme.hyperGlassSelected
+    }
+
     readonly property var colors: MaterialTheme.palette
     readonly property bool classicLayout: MaterialTheme.mdmAppearance && !compactView
     readonly property bool centeredCaption: classicLayout

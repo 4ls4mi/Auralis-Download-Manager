@@ -17,6 +17,8 @@ qt_add_executable(auralis-download-manager WIN32 MACOSX_BUNDLE
     src/main.cpp
     src/BrowserSetup.cpp
     src/BrowserSetup.h
+    src/DesktopGlass.cpp
+    src/DesktopGlass.h
     src/Engine.cpp
     src/Engine.h
     src/FrameResize.cpp
@@ -103,6 +105,8 @@ qt_add_shaders(auralis-download-manager "glass_effects"
     FILES
         shaders/bubble.frag
         shaders/fractured-grain.frag
+        shaders/hyperglass.frag
+        shaders/hyperglass-field.frag
         shaders/window-outline.vert
         shaders/window-outline.frag
 )

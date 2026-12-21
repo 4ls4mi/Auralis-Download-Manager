@@ -15,6 +15,9 @@ Basic.MenuItem {
     readonly property var profile: MaterialTheme.palette
     readonly property var finish: MaterialTheme.buttonFinishes[profile.finish]
     readonly property bool selected: enabled && (highlighted || hovered || activeFocus || down)
+    // A HyperGlass menu draws one gliding selection for all its items.
+    readonly property bool glassMenu: (menu as AppMenu)?.glass === true
+    readonly property bool lit: selected && !glassMenu
     readonly property color baseAccent: destructive ? profile.destructive : symbol.length ? commandColor : colors.highlight
     readonly property string customTint: MaterialTheme.buttonColorOverride(MaterialTheme.current, baseAccent,
         destructive ? "destructive" : "")
@@ -30,7 +33,7 @@ Basic.MenuItem {
     readonly property real glyphSpace: symbol.length ? 27 : 0
     readonly property string shortcutText: subMenu ? "" : menuShortcut.nativeText
     readonly property real shortcutSpace: shortcutText.length ? shortcutBadge.width + 9 : 0
-    readonly property color foreground: selected ? activeInk : !enabled && !customized ? colors.muted
+    readonly property color foreground: lit ? activeInk : !enabled && !customized ? colors.muted
         : MaterialTheme.controlTextInk(!enabled ? colors.muted
             : profile.textOverride || (destructive ? colors.danger : colors.ink), idleFace)
 
@@ -45,7 +48,7 @@ Basic.MenuItem {
     font.weight: Font.Medium
     palette.windowText: foreground
     palette.text: foreground
-    icon.color: !enabled ? colors.muted : MaterialTheme.controlIconInk(actionAccent, selected ? face : idleFace)
+    icon.color: !enabled ? colors.muted : MaterialTheme.controlIconInk(actionAccent, lit ? face : idleFace)
 
     Shortcut {
         id: menuShortcut
@@ -63,34 +66,35 @@ Basic.MenuItem {
             anchors.topMargin: 1
             anchors.bottomMargin: 1
             radius: Math.min(9, item.profile.radius)
-            visible: item.enabled
+            visible: item.enabled && !item.glassMenu
             gradient: Gradient {
                 GradientStop {
                     position: 0
-                    color: item.selected ? MaterialTheme.mix(item.face, item.profile.upper, item.finish.crown * .45, 1)
+                    color: item.lit ? MaterialTheme.mix(item.face, item.profile.upper, item.finish.crown * .45, 1)
                         : MaterialTheme.rgba(item.pigment, item.idleStrength)
                 }
                 GradientStop {
                     position: item.finish.shoulder
-                    color: item.selected ? item.face : MaterialTheme.rgba(item.pigment, item.idleStrength * .78)
+                    color: item.lit ? item.face : MaterialTheme.rgba(item.pigment, item.idleStrength * .78)
                 }
                 GradientStop {
                     position: .71
-                    color: item.selected ? item.face : MaterialTheme.rgba(item.pigment, item.idleStrength * .70)
+                    color: item.lit ? item.face : MaterialTheme.rgba(item.pigment, item.idleStrength * .70)
                 }
                 GradientStop {
                     position: 1
-                    color: item.selected ? MaterialTheme.mix(item.face, item.profile.shade, item.finish.depth, 1)
+                    color: item.lit ? MaterialTheme.mix(item.face, item.profile.shade, item.finish.depth, 1)
                         : MaterialTheme.rgba(item.pigment, item.idleStrength * .58)
                 }
             }
         }
 
         ButtonLighting {
+            visible: !item.glassMenu
             anchors.fill: itemFace
             radius: itemFace.radius
             accent: item.actionAccent
-            emphasized: item.selected
+            emphasized: item.lit
             pressed: item.down
         }
 
@@ -100,7 +104,7 @@ Basic.MenuItem {
             anchors.topMargin: 6
             anchors.bottomMargin: 6
             x: item.mirrored ? parent.width - width - 2 : 2
-            width: item.selected ? 3 : 0
+            width: item.lit ? 3 : 0
             radius: 1.5
             color: item.activeInk
 
@@ -120,7 +124,7 @@ Basic.MenuItem {
             x: item.mirrored ? 12 : parent.width - width - 12
             anchors.verticalCenter: parent.verticalCenter
             radius: 4
-            color: MaterialTheme.rgba(item.foreground, item.selected ? .17 : .08)
+            color: MaterialTheme.rgba(item.foreground, item.lit ? .17 : .08)
             visible: Boolean(item.shortcutText)
 
             Label {
@@ -129,8 +133,8 @@ Basic.MenuItem {
                 text: item.shortcutText
                 font.pixelSize: TypographyScale.pixels(11)
                 color: item.customized ? MaterialTheme.controlTextInk(item.foreground,
-                    MaterialTheme.mix(item.selected ? item.face : item.idleFace, item.foreground,
-                        item.selected ? .17 : .08, 1)) : item.foreground
+                    MaterialTheme.mix(item.lit ? item.face : item.idleFace, item.foreground,
+                        item.lit ? .17 : .08, 1)) : item.foreground
                 Accessible.ignored: true
             }
         }
@@ -144,7 +148,7 @@ Basic.MenuItem {
             symbol: item.symbol
             bold: true
             relief: item.enabled
-            surface: item.selected ? item.face : item.idleFace
+            surface: item.lit ? item.face : item.idleFace
             ink: !item.enabled ? item.colors.muted
                 : MaterialTheme.controlIconInk(item.actionAccent, surface)
         }

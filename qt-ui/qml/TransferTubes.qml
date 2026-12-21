@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import "IndicatorLighting.js" as Lighting
 
 Canvas {
@@ -43,8 +44,41 @@ Canvas {
     readonly property real manifoldOffset: 15 * sizeScale
     // The tubes float a little above the card and cast a soft shadow onto it.
     readonly property real shadowAlpha: MaterialTheme.palette.light ? .17 : .32
+    // A window cut to its panels (Fractured Acrylic) shows nothing between them. The trunk crosses
+    // those seams, so it adds its own lane to the window's shape: PanelBackdrop reads panelVertices.
+    property bool joinsPanelShape: false
+    property var panelVertices: []
+    readonly property AuralisWindow tubeWindow: Window.window as AuralisWindow
+    property AuralisWindow registeredWindow: null
 
     Accessible.ignored: true
+
+    function syncPanelRegistration() {
+        const target = joinsPanelShape ? tubeWindow : null
+        if (registeredWindow === target)
+            return
+        registeredWindow?.unregisterAcrylicPanel(tubes)
+        registeredWindow = target
+        registeredWindow?.registerAcrylicPanel(tubes)
+    }
+
+    // The lane hugs the trunk's groove and shadow, so no unpainted pixel shows in a seam.
+    function publishLane(top, bottom) {
+        const left = Math.floor(gutter - mainDiameter * .62)
+        const right = Math.ceil(gutter + mainDiameter * .95)
+        const upper = Math.floor(top)
+        const lower = Math.ceil(bottom)
+        const current = panelVertices
+        if (current.length === 4 && current[0].x === left && current[0].y === upper
+                && current[2].x === right && current[2].y === lower)
+            return
+        panelVertices = [Qt.point(left, upper), Qt.point(right, upper), Qt.point(right, lower), Qt.point(left, lower)]
+    }
+
+    onJoinsPanelShapeChanged: syncPanelRegistration()
+    onTubeWindowChanged: syncPanelRegistration()
+    Component.onCompleted: syncPanelRegistration()
+    Component.onDestruction: registeredWindow?.unregisterAcrylicPanel(tubes)
 
     onAvailableChanged: requestPaint()
     onSizeScaleChanged: requestPaint()
@@ -760,6 +794,8 @@ Canvas {
         const last = workers && workers.count > 0 ? workers.itemAt(workers.count - 1) : null
         const endY = last ? last.mapToItem(tubes, 0, -manifoldOffset).y + mainDiameter * .34 : outlet.y
         const lower = Qt.point(gutter, Math.max(junction.y, endY))
+        if (joinsPanelShape)
+            publishLane(inlet.y, lower.y)
         const run = [inlet, upper, junction]
         channel(ctx, [[inlet, upper, lower]], mainDiameter)
         pipe(ctx, run, progressStartTone, progressEndTone,

@@ -79,6 +79,22 @@ TestCase {
                 App.MaterialTheme.fracturedFinish = choice.value
                 compare(window.acrylicFinish, choice.value)
                 compare(contentShard.finish, choice.value)
+                if (choice.value === "hyperglass") {
+                    // These shards are not in a window that can read the wallpaper: HyperGlass
+                    // keeps the frosted finish until it can.
+                    verify(!contentShard.hyperGlass)
+                    const frosted = observed.find(entry => entry.finish === "frosted")
+                    verify(frosted)
+                    let fallback
+                    tryVerify(() => {
+                        fallback = takeSample()
+                        return distance(frosted.interior, fallback.interior) <= .035
+                    }, 1000, "hyperglass without a wallpaper looks frosted")
+                    compare(fallback.gap, desktop.color)
+                    compare(fallback.perimeter, desktop.color)
+                    previous = fallback.interior
+                    continue
+                }
                 let sample
                 tryVerify(() => {
                     sample = takeSample()

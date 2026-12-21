@@ -37,7 +37,7 @@ TestCase {
         App.MaterialTheme.current = "fractured-pearl"
         tryVerify(() => picker.visible)
         compare(picker.model.map(choice => choice.value).join(","),
-                "acrylic,mica,tinted,blurred,translucent,frosted")
+                "acrylic,mica,tinted,blurred,translucent,frosted,hyperglass")
         picker.chosen("mica")
         compare(App.MaterialTheme.current, "fractured-pearl")
         compare(App.MaterialTheme.fracturedFinish, "mica")

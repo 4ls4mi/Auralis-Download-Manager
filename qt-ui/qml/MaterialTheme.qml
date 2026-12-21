@@ -90,11 +90,61 @@ QtObject {
         {label: qsTr("Tinted"), value: "tinted"},
         {label: qsTr("Blurred"), value: "blurred"},
         {label: qsTr("Translucent"), value: "translucent"},
-        {label: qsTr("Frosted Glass"), value: "frosted"}
+        {label: qsTr("Frosted Glass"), value: "frosted"},
+        {label: qsTr("HyperGlass"), value: "hyperglass"}
     ]
 
     function fracturedFinishFor(value, fallback) {
         return fracturedFinishChoices.some(choice => choice.value === value) ? value : fallback
+    }
+
+    // HyperGlass bends and frosts the desktop picture (or the live wallpaper) behind each window.
+    // Its levels run 0 to 100.
+    readonly property var defaultHyperGlass: ({
+        structure: "fractured", body: "plate", frost: 30, tint: 25, refraction: 75, saturation: 60, wash: 10,
+        flatWhenMaximized: true, freezeInBackground: false
+    })
+    readonly property var hyperGlassLevels: ["frost", "tint", "refraction", "saturation", "wash"]
+    readonly property var hyperGlassStructures: [
+        {label: qsTr("Fractured shards"), value: "fractured"},
+        {label: qsTr("Whole window"), value: "window"}
+    ]
+    // What lies behind the shards: nothing, a frostier plate of glass the size of the window, an
+    // open glass frame around the window, or a smoked tray the shards sit in.
+    readonly property var hyperGlassBodies: [
+        {label: qsTr("None"), value: "none"},
+        {label: qsTr("Back plate"), value: "plate"},
+        {label: qsTr("Frame"), value: "frame"},
+        {label: qsTr("Tray"), value: "tray"}
+    ]
+    property var hyperGlass: defaultHyperGlass
+    readonly property bool hyperGlassSelected: palette.layout === "fracturedPearl" && fracturedFinish === "hyperglass"
+
+    function hyperGlassFor(value, fallback) {
+        const base = fallback || defaultHyperGlass
+        const source = value && typeof value === "object" ? value : {}
+        const result = {}
+        for (const key of hyperGlassLevels) {
+            const level = source[key]
+            result[key] = Number.isInteger(level) && level >= 0 && level <= 100 ? level : base[key]
+        }
+        result.structure = hyperGlassStructures.some(choice => choice.value === source.structure)
+            ? source.structure : base.structure
+        result.body = hyperGlassBodies.some(choice => choice.value === source.body)
+            ? source.body : base.body
+        result.flatWhenMaximized = typeof source.flatWhenMaximized === "boolean"
+            ? source.flatWhenMaximized : base.flatWhenMaximized
+        result.freezeInBackground = typeof source.freezeInBackground === "boolean"
+            ? source.freezeInBackground : base.freezeInBackground
+        return result
+    }
+
+    function setHyperGlass(key, value) {
+        if (hyperGlass[key] === value)
+            return
+        const next = Object.assign({}, hyperGlass)
+        next[key] = value
+        hyperGlass = hyperGlassFor(next, hyperGlass)
     }
 
     property real translucency: -1

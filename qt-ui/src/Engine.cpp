@@ -1022,7 +1022,8 @@ void Engine::setWindowCornerRadius(QWindow *window, int radius) const
         if (!window->mask().isEmpty())
             window->setMask({});
 #ifdef Q_OS_WIN
-        if (window->property("acrylicMode").toBool())
+        // Panels cut out of the window cast their own shadows; a whole glass slab keeps the frame's.
+        if (window->property("panelCut").toBool())
             WindowShadow::clearFrame(window);
         else
             WindowShadow::update(window, QSizeF(0, 0), 0);

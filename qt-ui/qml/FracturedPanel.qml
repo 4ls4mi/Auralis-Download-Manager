@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import QtQuick.Window
 
@@ -22,6 +23,13 @@ Item {
     readonly property var panelVertices: silhouette.vertices
     readonly property string bevelPath: outlineOverride?.bevel || silhouette.path + " " + makeOutline(1.15, false).path
     readonly property string finish: panelWindow?.acrylicFinish || MaterialTheme.fracturedFinish
+    // HyperGlass: each shard is a pane of glass, or the window is one slab and the panels on it
+    // are faint surfaces with plain rounded outlines.
+    readonly property bool hyperGlass: finish === "hyperglass" && panelWindow?.hyperGlass === true
+    readonly property bool glassSlab: hyperGlass && panelWindow?.hyperGlassSlab === true
+    readonly property bool glassShard: hyperGlass && !glassSlab
+    // On a plate or a tray the shards float a little above the window's body.
+    readonly property bool glassFloats: glassShard && panelWindow?.hyperGlassBacked === true
     readonly property var appearances: ({
         acrylic: {
             tint: "#393055", tintStrength: .18, light: "#e2d7ff", sheen: .26,
@@ -186,7 +194,7 @@ Item {
         const radius = Math.min(Math.max(1, cornerRadius - inset), (r - l) / 4, (b - t) / 4)
         const maximumDepth = edge === "rail" || edge === "activity" || edge === "content" ? 9 : 6
         const depth = Math.min(maximumDepth, (r - l) / 7, (b - t) / 7)
-        const profile = cuts[edge] || cuts.content
+        const profile = glassSlab ? [[], [], [], []] : cuts[edge] || cuts.content
         const first = Qt.point(l + radius, t)
         const vertices = sample ? [first] : []
         let cursor = first
@@ -238,12 +246,43 @@ Item {
         return {path: path + " Z", vertices}
     }
 
+    Loader {
+        anchors.fill: parent
+        z: -1
+        active: panel.glassFloats
+        sourceComponent: Item {
+            Shape {
+                id: floatingShape
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: "black"
+                    PathSvg { path: panel.silhouette.path }
+                }
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: floatingShape
+                shadowEnabled: true
+                shadowColor: "black"
+                shadowOpacity: MaterialTheme.palette.light ? .26 : .55
+                shadowBlur: .5
+                blurMax: 24
+                shadowHorizontalOffset: 1
+                shadowVerticalOffset: 4
+            }
+        }
+    }
+
     Shape {
         x: .18
         y: .62
         width: panel.width
         height: panel.height
-        visible: !panel.nativePanelShape
+        visible: !panel.nativePanelShape && !panel.glassSlab
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
@@ -256,6 +295,7 @@ Item {
 
     Shape {
         anchors.fill: parent
+        visible: !panel.hyperGlass
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
@@ -274,7 +314,7 @@ Item {
 
     Loader {
         anchors.fill: parent
-        active: panel.appearance.grain > 0 && GraphicsInfo.api !== GraphicsInfo.Software
+        active: !panel.hyperGlass && panel.appearance.grain > 0 && GraphicsInfo.api !== GraphicsInfo.Software
         sourceComponent: ShaderEffect {
             property real grainStrength: panel.appearance.grain
             property vector2d surfaceSize: Qt.vector2d(width, height)
@@ -298,8 +338,45 @@ Item {
         }
     }
 
+    Loader {
+        anchors.fill: parent
+        active: panel.glassShard
+        sourceComponent: HyperGlass {
+            outlinePath: panel.silhouette.path
+            surface: panel.face
+            ink: panel.ink
+            mutedInk: panel.mutedInk
+        }
+    }
+
+    // On a glass slab a panel is a faint surface whose hairline catches the light at the top.
     Shape {
         anchors.fill: parent
+        visible: panel.glassSlab
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillColor: MaterialTheme.rgba(panel.face, MaterialTheme.palette.light ? .24 : .16)
+            PathSvg { path: panel.glassSlab ? panel.silhouette.path : "" }
+        }
+        ShapePath {
+            strokeWidth: -1
+            fillRule: ShapePath.OddEvenFill
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0
+                x2: panel.width * .25; y2: panel.height
+                GradientStop { position: 0; color: MaterialTheme.rgba("#ffffff", .34) }
+                GradientStop { position: .45; color: MaterialTheme.rgba("#ffffff", .12) }
+                GradientStop { position: 1; color: MaterialTheme.rgba("#000000", .14) }
+            }
+            PathSvg { path: panel.glassSlab ? panel.bevelPath : "" }
+        }
+    }
+
+    Shape {
+        anchors.fill: parent
+        visible: !panel.hyperGlass
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {

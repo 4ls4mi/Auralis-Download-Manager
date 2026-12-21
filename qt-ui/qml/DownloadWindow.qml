@@ -1284,8 +1284,9 @@ AuralisWindow {
                     visible: !!root.item && (root.classicFullView ? root.classicDetailsVisible : root.activeTab === 0)
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    columns: root.classicFullView ? 1 : root.compactView ? (connectionPane.visible && width >= 345 ? 2 : 1)
-                        : root.transferLayout !== "coralSlate" && width >= (root.railTabs ? 560 : 585) ? 2 : 1
+                    // The connections and the speed graph stay side by side at every width: each card narrows,
+                    // the blocks wrap into more rows and the graph keeps the full height of the row.
+                    columns: root.classicFullView || !connectionPane.visible ? 1 : 2
                     columnSpacing: root.acrylicMode ? 11 : root.compactView ? 5 : 8
                     rowSpacing: root.acrylicMode ? 10 : root.compactView ? 4 : root.compactWidth || root.compactHeight ? 6 : 8
                     Pane {
@@ -1835,8 +1836,9 @@ AuralisWindow {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: root.pipeInset - 2
-                visible: root.displayFlow && !root.acrylicMode
+                visible: root.displayFlow
                 mainTrunk: true
+                joinsPanelShape: root.panelCut && visible
                 sourceItem: transferSource.visible ? transferSource : transferName
                 progressItem: downloadProgress
                 connectionCard: connectionPane
