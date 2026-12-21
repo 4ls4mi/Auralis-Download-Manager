@@ -14,8 +14,8 @@ Item {
     readonly property bool transparentBackground: !separatedPanels && backgroundOpacity < 1
         && (selection.mode === "desktop" || (customColor && MaterialTheme.translucency >= 0))
     readonly property bool desktopGlass: transparentBackground && selection.mode === "desktop"
-        && !MaterialTheme.palette.opaque
-    readonly property bool backdropAvailable: transparentBackground || pictureReady || movieReady
+        && !MaterialTheme.palette.opaque && !hostWindow.materialGlass
+    readonly property bool backdropAvailable: transparentBackground || hostWindow.materialGlass || pictureReady || movieReady
     readonly property string media: !separatedPanels && selection.mode === "wallpaper" ? WindowAppearance.fileUrl(selection.media) : ""
     readonly property bool video: /\.(mp4|webm|mov|m4v)(?:$|[?#])/i.test(media)
     readonly property bool pictureReady: !video && image.status === Image.Ready && Boolean(media)
@@ -42,6 +42,12 @@ Item {
     onDesktopGlassChanged: Qt.callLater(refresh)
     onBackdropAvailableChanged: {
         if (target === "main") MaterialTheme.backdropAvailable = backdropAvailable
+    }
+
+    Binding {
+        target: root.hostWindow
+        property: "glassDesktop"
+        value: root.selection.mode === "desktop"
     }
 
     Connections {
@@ -166,7 +172,8 @@ Item {
 
     GlassSurface {
         anchors.fill: parent
-        visible: !root.separatedPanels && !root.hostWindow.hyperGlassSlab
+        // The theme's own surface stays until the glass has a picture to show.
+        visible: !root.separatedPanels && !(root.hostWindow.hyperGlassSlab && root.hostWindow.glassReady)
         role: "window"
         radius: 0
         solidColor: root.customColor && root.selection.color ?

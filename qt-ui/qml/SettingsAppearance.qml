@@ -338,6 +338,7 @@ GridLayout {
     TabBar {
         id: topTabs
 
+        background: null
         visible: !root.sideTabs
         Layout.fillWidth: true
         Layout.column: 0
@@ -482,9 +483,18 @@ GridLayout {
                 onChosen: value => MaterialTheme.fracturedFinish = value
             }
 
+            IndicatorChoice {
+                objectName: "windowFinish"
+                visible: MaterialTheme.windowFinishAvailable
+                label: qsTr("Window finish")
+                model: MaterialTheme.windowFinishChoices
+                selection: MaterialTheme.windowFinish
+                onChosen: value => MaterialTheme.windowFinish = value
+            }
+
             ColumnLayout {
                 objectName: "hyperGlassSettings"
-                visible: root.colors.layout === "fracturedPearl" && MaterialTheme.fracturedFinish === "hyperglass"
+                visible: MaterialTheme.hyperGlassSelected
                 Layout.fillWidth: true
                 spacing: 8
 
@@ -493,17 +503,28 @@ GridLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: root.colors.muted
-                    text: qsTr("HyperGlass bends and frosts your wallpaper behind each window, live wallpapers included. Text stays readable: the glass dims only the parts of your wallpaper too bright behind it.")
+                    text: qsTr("HyperGlass bends and frosts your wallpaper behind each window, live wallpapers included. Text stays readable: the glass evens out only the parts of your wallpaper too bright or too dark behind it.")
                 }
                 Label {
                     Layout.fillWidth: true
                     visible: typeof desktopPicture !== "undefined" && !desktopPicture.available
                     wrapMode: Text.WordWrap
                     color: root.colors.text
-                    text: qsTr("Auralis cannot read your wallpaper yet, so the panels use Frosted Glass for now.")
+                    text: MaterialTheme.windowFinishAvailable
+                        ? qsTr("Auralis cannot read your wallpaper yet, so this theme keeps its own surface for now.")
+                        : qsTr("Auralis cannot read your wallpaper yet, so the panels use Frosted Glass for now.")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: MaterialTheme.windowFinishAvailable && (WindowAppearance.background("main").mode !== "desktop"
+                        || WindowAppearance.background("details").mode !== "desktop")
+                    wrapMode: Text.WordWrap
+                    color: root.colors.text
+                    text: qsTr("Windows with a custom color, image or video background show that instead of the glass.")
                 }
                 IndicatorChoice {
                     objectName: "hyperGlassStructure"
+                    visible: !MaterialTheme.windowFinishAvailable
                     label: qsTr("Glass structure")
                     model: MaterialTheme.hyperGlassStructures
                     selection: MaterialTheme.hyperGlass.structure
@@ -511,7 +532,7 @@ GridLayout {
                 }
                 IndicatorChoice {
                     objectName: "hyperGlassBody"
-                    visible: MaterialTheme.hyperGlass.structure === "fractured"
+                    visible: !MaterialTheme.windowFinishAvailable && MaterialTheme.hyperGlass.structure === "fractured"
                     label: qsTr("Window body behind the shards")
                     model: MaterialTheme.hyperGlassBodies
                     selection: MaterialTheme.hyperGlass.body

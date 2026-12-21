@@ -270,10 +270,15 @@ QJsonObject browserTheme(const QJsonValue &value)
     const auto light = input.value(QStringLiteral("light"));
     const auto opaque = input.value(QStringLiteral("opaque"));
     const auto radius = input.value(QStringLiteral("radius"));
+    const auto outline = input.value(QStringLiteral("outline"));
+    const auto glass = input.value(QStringLiteral("glass"));
+    static const QStringList outlines{QStringLiteral("round"), QStringLiteral("faceted"), QStringLiteral("fractured")};
     static const QRegularExpression validId(QStringLiteral(R"(\A[A-Za-z0-9_-]{1,96}\z)"));
     static const QRegularExpression validColor(QStringLiteral(R"(\A#[A-Fa-f0-9]{6}\z)"));
     if (!validId.match(id).hasMatch() || label.isEmpty() || label.size() > 100 || !light.isBool()
         || (!opaque.isUndefined() && !opaque.isBool())
+        || (!outline.isUndefined() && !outlines.contains(outline.toString()))
+        || (!glass.isUndefined() && !glass.isBool())
         || (!radius.isUndefined() && (radius.toInt(-1) < 0 || radius.toInt() > 24)))
         return {};
     for (const auto character : label) {
@@ -297,6 +302,10 @@ QJsonObject browserTheme(const QJsonValue &value)
         theme.insert(QStringLiteral("opaque"), opaque);
     if (!radius.isUndefined())
         theme.insert(QStringLiteral("radius"), radius);
+    if (!outline.isUndefined())
+        theme.insert(QStringLiteral("outline"), outline);
+    if (!glass.isUndefined())
+        theme.insert(QStringLiteral("glass"), glass);
     return theme;
 }
 

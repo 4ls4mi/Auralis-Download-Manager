@@ -17,6 +17,10 @@ QtObject {
             light: material.light,
             opaque: MaterialTheme.opacityFor(id) >= 1,
             radius: Math.max(0, Math.min(24, Math.round(material.radius))),
+            // The browser draws the theme's panels too: torn shards, cut corners or rounded ones.
+            outline: material.layout === "fracturedPearl" ? "fractured"
+                : ["prism", "ice", "chamfer"].includes(material.shape) ? "faceted" : "round",
+            glass: MaterialTheme.wearsHyperGlass(id),
             colors: {
                 background: hex(material.background),
                 surface: hex(material.roleFaces?.card || material.buttonFace || material.background),
@@ -68,6 +72,8 @@ QtObject {
         function onPaletteChanged() { root.publishTimer.restart() }
         function onMaterialsChanged() { root.publishTimer.restart() }
         function onTranslucencyChanged() { root.publishTimer.restart() }
+        function onWindowFinishChanged() { root.publishTimer.restart() }
+        function onFracturedFinishChanged() { root.publishTimer.restart() }
     }
 
     property Connections preferenceChanges: Connections {

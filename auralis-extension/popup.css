@@ -176,3 +176,92 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .theme-control select { min-width: 0; width: 100%; text-overflow: ellipsis; }
 .theme-control option { background: var(--field); color: var(--text); }
 .theme-control .note { grid-column: 1 / -1; margin: 2px 0 0; overflow-wrap: anywhere; }
+/* The app's panel shapes. A panel is its lit rim, with the face laid inside it; both share one
+   outline. Fractured themes tear every section into its own shard over a dark gap, as the app's
+   windows are; faceted ones cut two corners. */
+:root {
+  --face: color-mix(in srgb, var(--field) 88%, var(--bg));
+  --light: color-mix(in srgb, var(--accent) 45%, #fff);
+  --rim: linear-gradient(155deg, var(--light), color-mix(in srgb, var(--edge) 80%, transparent) 34%,
+    color-mix(in srgb, var(--edge) 90%, #000) 70%, color-mix(in srgb, var(--light) 60%, var(--edge)));
+}
+:root[data-outline="fractured"] {
+  --cut: polygon(0 6px, 9% 2px, 23% 5px, 38% 1px, 57% 4px, 76% 0, 90% 4px, calc(100% - 3px) 1px,
+    calc(100% - 5px) 26%, 100% 48%, calc(100% - 3px) 73%, 100% calc(100% - 5px), 85% calc(100% - 1px),
+    68% calc(100% - 6px), 50% 100%, 31% calc(100% - 4px), 12% 100%, 4px calc(100% - 4px), 0 70%, 5px 44%, 1px 21%);
+}
+:root[data-outline="faceted"] {
+  --cut: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+:root[data-outline="fractured"] :is(.piece, .status, .panel-card, .send, .media):nth-of-type(even) {
+  --cut: polygon(3px 1px, 14% 5px, 29% 0, 47% 4px, 63% 1px, 82% 6px, 100% 2px, calc(100% - 4px) 30%,
+    calc(100% - 1px) 55%, calc(100% - 6px) 78%, calc(100% - 2px) 100%, 79% calc(100% - 5px), 60% calc(100% - 1px),
+    42% calc(100% - 6px), 24% calc(100% - 1px), 9% calc(100% - 5px), 0 calc(100% - 2px), 5px 76%, 0 52%, 4px 25%);
+}
+:root:is([data-outline="fractured"], [data-outline="faceted"]) :is(.piece, .status, .panel-card, .send, .media) {
+  position: relative;
+  isolation: isolate;
+  margin-block: 0 7px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 0;
+  background: var(--rim);
+  box-shadow: none;
+  clip-path: var(--cut);
+}
+:root:is([data-outline="fractured"], [data-outline="faceted"]) :is(.piece, .status, .panel-card, .send, .media)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1.3px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--light) 15%, transparent), transparent 42%),
+    linear-gradient(20deg, color-mix(in srgb, var(--bg) 55%, transparent), transparent 60%), var(--face);
+  clip-path: var(--cut);
+}
+/* Only shards sit apart; a faceted theme keeps the plain rows on the page itself. */
+:root[data-outline="faceted"] .piece { padding: 0; background: none; clip-path: none; }
+:root[data-outline="faceted"] .piece::before { content: none; }
+:root[data-outline="faceted"] :is(button, select):not(.tabs button, .undo) {
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+:root[data-outline="faceted"] :is(button, select):focus-visible { outline-offset: -3px; }
+:root[data-outline="fractured"] body {
+  padding: 8px;
+  background: color-mix(in srgb, var(--bg) 26%, #07060b);
+}
+:root[data-outline="fractured"][data-appearance="light"] body { background: color-mix(in srgb, var(--bg) 60%, #59606e); }
+:root[data-outline="fractured"] body > :not(.piece, .status, .panel-card, .send, .media, script) { margin: 0 6px 7px; }
+:root[data-outline="fractured"] .piece > :first-child { margin-top: 0; }
+:root[data-outline="fractured"] .piece > footer { border-top: 0; margin-top: 4px; }
+/* The slanted crack across the title. */
+:root[data-outline="fractured"] header::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 7%;
+  width: 26px;
+  background: color-mix(in srgb, var(--bg) 26%, #07060b);
+  clip-path: polygon(68% 0, 100% 0, 74% 34%, 80% 52%, 26% 100%, 0 100%, 47% 55%, 41% 37%);
+}
+:root[data-outline="fractured"][data-glass="true"] header::after { background: color-mix(in srgb, var(--edge) 55%, var(--bg)); }
+/* HyperGlass: light in the theme's colors behind see-through panels. A browser cannot see the
+   wallpaper, so the popup does not show it. */
+:root[data-glass="true"] { --face: color-mix(in srgb, var(--field) 66%, transparent); }
+:root[data-glass="true"] body {
+  background:
+    radial-gradient(circle at 8% 6%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 42%),
+    radial-gradient(circle at 96% 34%, color-mix(in srgb, var(--edge) 85%, transparent), transparent 46%),
+    radial-gradient(circle at 12% 72%, color-mix(in srgb, var(--ok) 22%, transparent), transparent 40%),
+    radial-gradient(circle at 88% 98%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 44%), var(--bg);
+}
+:root[data-glass="true"][data-outline="round"] :is(.status, .panel-card, .send, .media) {
+  background: linear-gradient(160deg, #ffffff1f, transparent 40%), var(--face);
+  border-color: color-mix(in srgb, var(--light) 48%, transparent);
+  box-shadow: inset 0 1px #ffffff52, inset 0 0 12px #ffffff14, 0 5px 14px #0003;
+}
+@media (forced-colors: active) {
+  :root :is(.piece, .status, .panel-card, .send, .media, button, select) { clip-path: none !important; }
+  :root header::after { display: none; }
+}

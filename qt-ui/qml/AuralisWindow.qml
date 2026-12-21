@@ -28,11 +28,20 @@ ApplicationWindow {
     property bool nativePanelShapeApplied: false
     property var acrylicPanels: []
     // HyperGlass needs the desktop picture; until it is read the panels keep the frosted finish.
-    readonly property bool hyperGlass: acrylicMode && acrylicFinish === "hyperglass"
-        && typeof desktopPicture !== "undefined" && desktopPicture.available
+    readonly property bool hyperGlass: materialGlass || (acrylicMode && acrylicFinish === "hyperglass"
+        && typeof desktopPicture !== "undefined" && desktopPicture.available)
     // A window with its own backdrop can be one slab of glass; the rest are always cut to panels.
     property bool glassBackdrop: false
-    readonly property bool hyperGlassSlab: hyperGlass && glassBackdrop && MaterialTheme.hyperGlass.structure === "window"
+    // Set by the backdrop: the window's background is the see-through desktop, not a chosen
+    // color, picture or video.
+    property bool glassDesktop: false
+    // Every other theme, classic materials aside, wears HyperGlass as one slab under its panels.
+    readonly property bool materialGlass: !acrylicMode && glassBackdrop && glassDesktop
+        && MaterialTheme.windowFinishAvailable && MaterialTheme.hyperGlassSelected
+        && Qt.styleHints.accessibility.contrastPreference !== Qt.HighContrast
+        && typeof desktopPicture !== "undefined" && desktopPicture.available
+    readonly property bool hyperGlassSlab: materialGlass
+        || (hyperGlass && glassBackdrop && MaterialTheme.hyperGlass.structure === "window")
     // Behind fractured shards: "none", "plate", "frame" or "tray". A plate or a tray fills the
     // window, so the window keeps its whole shape; a frame is cut out with the shards.
     readonly property string hyperGlassBody: hyperGlass && glassBackdrop && !hyperGlassSlab
@@ -53,7 +62,8 @@ ApplicationWindow {
     readonly property bool acrylicRequested: panelCut && visible && visibility !== Window.Minimized
         && !(Overlay.overlay?.visible ?? false)
     readonly property int frameCornerMask: {
-        if (panelCut || !(frameShapingEnabled || hyperGlassSlab || hyperGlassBacked) || visibility !== Window.Windowed)
+        const shaped = frameShapingEnabled || (acrylicMode && (hyperGlassSlab || hyperGlassBacked))
+        if (panelCut || !shaped || visibility !== Window.Windowed)
             return 0
         return ({square: 0, top: 3, bottom: 12, all: 15})[WindowAppearance.cornerPlacement]
     }
@@ -187,13 +197,15 @@ ApplicationWindow {
         transformOrigin: Item.TopLeft
     }
 
-    // Three thin concentric edges give the frame a raised lip without a thick bezel.
+    // Three thin concentric edges give the frame a raised lip without a thick bezel. HyperGlass
+    // lights its own rim.
     Item {
         parent: window.contentItem.parent
         width: window.width
         height: window.height
         z: 100000
-        visible: !window.acrylicMode && window.frameShapingEnabled && window.visibility === Window.Windowed
+        visible: !window.acrylicMode && !window.materialGlass && window.frameShapingEnabled
+            && window.visibility === Window.Windowed
         Rectangle {
             anchors.fill: parent
             radius: window.frameCornerRadius

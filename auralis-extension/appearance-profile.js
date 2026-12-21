@@ -8,6 +8,14 @@
     border: "--edge", positive: "--ok", caution: "--warn", destructive: "--bad",
   };
 
+  const outlines = ["round", "faceted", "fractured"];
+  // Auralis up to 0.3.110 sends only colors: these built-in themes have cut panels.
+  const knownOutlines = {
+    "fractured-pearl": "fractured", "prismatic-glass": "faceted", "ice-edge": "faceted",
+    "builtin-aurora-night": "faceted", "builtin-aurora-ice": "faceted", "brushed-glass": "faceted",
+    "builtin-obsidian-matte": "faceted",
+  };
+
   function readTheme(profile) {
     if (!profile || typeof profile.id !== "string" || !/^[a-z0-9_-]{1,96}$/i.test(profile.id)
       || typeof profile.label !== "string" || !profile.label.trim() || profile.label.length > 100
@@ -21,7 +29,9 @@
       colors[role] = color.toLowerCase();
     }
     return { id: profile.id, label: profile.label, light: profile.light, colors,
-      radius: profile.radius ?? 9, opaque: profile.opaque ?? true };
+      radius: profile.radius ?? 9, opaque: profile.opaque ?? true,
+      outline: outlines.includes(profile.outline) ? profile.outline : knownOutlines[profile.id] ?? "round",
+      glass: profile.glass === true };
   }
 
   function readSnapshot(value) {

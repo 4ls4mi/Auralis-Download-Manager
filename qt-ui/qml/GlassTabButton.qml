@@ -20,7 +20,10 @@ TabButton {
             : MaterialTheme.controlIdleStrength(profile, finish), 1)
 
     hoverEnabled: true
+    // The style writes the open tab in windowText and the others in brightText.
     palette.buttonText: MaterialTheme.controlTextInk(profile.textOverride || profile.ink, face)
+    palette.windowText: palette.buttonText
+    palette.brightText: palette.buttonText
 
     background: Rectangle {
         id: plate

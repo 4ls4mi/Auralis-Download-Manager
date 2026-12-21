@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
+  <header class="piece">
     <img src="icons/icon-32.png" width="20" height="20" alt="">
     <span>Auralis Download Manager <small>Browser companion</small></span>
   </header>
@@ -37,6 +37,7 @@
     </dialog>
   </details>
   <p id="declined" class="declined" hidden><span id="declined-what"></span><span id="declined-why"></span></p>
+  <section class="piece">
   <label class="switch">
     <input id="take" type="checkbox">
     <span data-i18n="popup_take"></span>
@@ -49,17 +50,20 @@
     <input id="video-hide-fullscreen" type="checkbox">
     <span data-i18n="popup_video_hide_fullscreen"></span>
   </label>
+  </section>
   <section id="video-controls" class="panel-card" hidden>
     <h2>Video button</h2>
     <label class="switch"><input id="video-panel-site" type="checkbox"><span>Show on this site</span></label>
     <p id="video-panel-said" class="note" role="status"></p>
   </section>
+  <section class="piece">
   <button id="youtube-cookie-export" class="row">Automatically export YouTube cookies</button>
   <div class="theme-control">
     <label for="appearance-choice" data-appearance-text="appearance_label"></label>
     <select id="appearance-choice" aria-describedby="appearance-note"></select>
     <p id="appearance-note" class="note"></p>
   </div>
+  </section>
   <section id="send" class="send">
     <h2 data-i18n="popup_send_to"></h2>
     <label class="choice"><input type="radio" name="to" id="to-here"> <span data-i18n="popup_send_here"></span></label>
@@ -75,6 +79,7 @@
       <p id="remote-said" class="note bad" role="status" hidden></p>
     </div>
   </section>
+  <section class="piece">
   <button id="exclude" class="row" hidden></button>
   <p id="excluded" class="excluded" role="status" hidden><span id="excluded-text"></span><button id="undo" class="undo" data-i18n="popup_undo"></button></p>
   <div class="actions">
@@ -82,6 +87,7 @@
     <button id="options" data-i18n="popup_options"></button>
   </div>
   <p id="action-said" class="note bad" role="status" hidden></p>
+  </section>
   <section id="media" class="media" hidden>
     <h2 data-i18n="popup_media"></h2>
     <label class="switch">
@@ -92,6 +98,7 @@
     <p id="media-none" class="note" data-i18n="popup_media_none" hidden></p>
     <p id="media-said" class="note" role="status" hidden></p>
   </section>
+  <section class="piece">
   <p class="note" data-i18n="popup_alt"></p>
   <footer>
     <span class="footer-links">
@@ -100,6 +107,7 @@
     </span>
     <span id="version"></span><span id="app-version"></span>
   </footer>
+  </section>
   <script src="appearance-profile.js"></script>
   <script src="appearance.js"></script>
   <script src="popup.js"></script>

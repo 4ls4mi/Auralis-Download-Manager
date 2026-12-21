@@ -50,12 +50,8 @@ Item {
     // Text on the glass keeps a contrast of 4.5:1 wherever it lies: behind light text the glass
     // dims only the parts of the wallpaper brighter than this, behind dark text it lifts only the
     // parts darker than this, so the rest keeps its colours.
-    readonly property bool lightInk: MaterialTheme.relativeLuminance(ink) > .18
-    readonly property real readableLimit: {
-        const inks = [ink, mutedInk].map(color => MaterialTheme.relativeLuminance(color))
-        return lightInk ? Math.max(.01, Math.min(...inks.map(value => (value + .05) / 4.5 - .05)))
-                        : Math.min(.95, Math.max(...inks.map(value => 4.5 * (value + .05) - .05)))
-    }
+    readonly property bool lightInk: MaterialTheme.glassLightInk(ink)
+    readonly property real readableLimit: MaterialTheme.glassReadableLimit(ink, mutedInk)
     // Darkening keeps light text readable, so only dark glass is darkened.
     readonly property real darken: dark ? look.darken : 1
 

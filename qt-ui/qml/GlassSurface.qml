@@ -73,9 +73,18 @@ Item {
     readonly property color fractureMuted: role === "title" ? profile.titleMuted || profile.muted
         : role === "sidebar" ? profile.sidebarMuted || profile.muted
         : role === "footer" ? profile.footerMuted || profile.muted : profile.muted
-    readonly property bool plainMaterialAlpha: backdropAvailable && profile.opaque && MaterialTheme.translucency > 0
+    // On a HyperGlass window a panel is tinted glass: a light cover of its own color, stronger
+    // only where its text needs it. Colors chosen for a layer stay exact.
+    readonly property AuralisWindow hostWindow: Window.window as AuralisWindow
+    readonly property bool onGlass: !fracturedEdge && hostWindow?.materialGlass === true
+    readonly property bool glassPane: onGlass && role === "modal" && hostWindow.glassReady
+    readonly property color panelInk: role === "summary" ? profile.summaryInk || profile.ink : fractureInk
+    readonly property real glassCover: onGlass && flatStudio ? MaterialTheme.glassFaceOpacity(flatFace, [panelInk, fractureMuted],
+        ({field: .5, sidebar: .42, summary: .42, card: .3, connections: .3, content: .16})[role] ?? .28) : 1
+    readonly property bool plainMaterialAlpha: !onGlass && backdropAvailable && profile.opaque && MaterialTheme.translucency > 0
     readonly property real foregroundBacking: role === "field" ? .94 : role === "sidebar" ? .88 : .78
-    readonly property real flatFaceOpacity: backdropAvailable && MaterialTheme.translucency >= 0
+    readonly property real flatFaceOpacity: onGlass && !customLayer ? glassCover
+        : backdropAvailable && MaterialTheme.translucency >= 0
         ? Math.max(foregroundBacking, MaterialTheme.opacityFor(material)) : 1
     readonly property real bevel: Math.max(1, Math.min(profile.bevel, height * .14, width * .10))
     readonly property real depth: Math.min(height / 3, 28 + profile.bevel)
@@ -105,7 +114,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        visible: !surface.fracturedEdge && surface.flatStudio
+        visible: !surface.fracturedEdge && !surface.glassPane && surface.flatStudio
         radius: surface.profile.mdm ? surface.role === "field" ? surface.profile.radius : 0
             : !surface.shell && (surface.roundedPanel || surface.role === "field" || surface.studioPanel)
                 ? surface.radius : 0
@@ -134,7 +143,7 @@ Item {
 
     Shape {
         anchors.fill: parent
-        visible: !surface.fracturedEdge && !surface.flatStudio
+        visible: !surface.fracturedEdge && !surface.glassPane && !surface.flatStudio
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
@@ -270,6 +279,18 @@ Item {
                 GradientStop { position: 1; color: MaterialTheme.rgba(surface.accent, surface.emphasis * .07) }
             }
             PathSvg { path: surface.emphasis > 0 ? surface.framePath : "" }
+        }
+    }
+
+    // A dialog drawn inside a HyperGlass window is a pane of the same glass, as its menus are.
+    Loader {
+        anchors.fill: parent
+        active: surface.glassPane
+        sourceComponent: HyperGlass {
+            cornerRadius: Math.max(8, Math.min(16, surface.profile.radius))
+            surface: surface.profile.background
+            ink: surface.profile.ink
+            mutedInk: surface.profile.muted
         }
     }
 

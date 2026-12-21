@@ -26,6 +26,19 @@ struct Theme {
     opaque: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     radius: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outline: Option<Outline>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    glass: Option<bool>,
+}
+
+/// How the theme cuts its panels.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Outline {
+    Round,
+    Faceted,
+    Fractured,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -102,6 +115,7 @@ mod tests {
         let theme = json!({
             "id": "violet-rail", "label": "Violet Rail", "light": false,
             "radius": 8, "opaque": true, "account": "private",
+            "outline": "fractured", "glass": true,
             "colors": {
                 "background": "#242634", "surface": "#262837", "text": "#f6f3ff",
                 "muted": "#c3bfd6", "accent": "#b199f7", "border": "#403e53",
@@ -115,6 +129,15 @@ mod tests {
         let response = serde_json::to_string(&preserved).unwrap();
         assert!(response.contains("Violet Rail"));
         assert!(!response.contains("private"));
+        assert!(response.contains(r#""outline":"fractured","glass":true"#));
+
+        document["current"]["outline"] = json!("url(https://example.org)");
+        assert!(read(document.to_string().as_bytes()).is_none());
+        // Records of older app versions have neither field.
+        for field in ["outline", "glass"] {
+            document["current"].as_object_mut().unwrap().remove(field);
+        }
+        assert!(read(document.to_string().as_bytes()).is_some());
 
         document["current"]["colors"]["accent"] = json!("url(https://example.org)");
         assert!(read(document.to_string().as_bytes()).is_none());

@@ -12,6 +12,9 @@ AuralisWindow {
 
     frameShapingEnabled: false
     acrylicMode: colors.layout === "fracturedPearl"
+    // The notice draws no backdrop of its own: its one panel is the pane of glass.
+    glassBackdrop: !acrylicMode
+    glassDesktop: WindowAppearance.background("details").mode === "desktop"
 
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true

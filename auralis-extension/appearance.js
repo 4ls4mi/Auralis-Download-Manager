@@ -27,7 +27,9 @@
     }
     if (theme) {
       root.dataset.appearance = theme.light ? "light" : "dark";
-      root.dataset.appearanceOpaque = String(theme.opaque);
+      root.dataset.appearanceOpaque = String(theme.opaque && !theme.glass);
+      root.dataset.outline = theme.outline;
+      root.dataset.glass = String(theme.glass);
       root.style.setProperty("--radius", theme.radius + "px");
       root.style.setProperty("--accent-text", luminance(theme.colors.accent) > 0.179 ? "#08090c" : "#ffffff");
       const accent = luminance(theme.colors.accent);
@@ -37,6 +39,8 @@
     } else {
       delete root.dataset.appearance;
       delete root.dataset.appearanceOpaque;
+      delete root.dataset.outline;
+      delete root.dataset.glass;
       for (const name of ["--radius", "--accent-text", "--link"]) root.style.removeProperty(name);
     }
   }

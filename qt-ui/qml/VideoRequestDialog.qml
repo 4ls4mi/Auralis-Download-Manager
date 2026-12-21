@@ -227,6 +227,7 @@ Dialog {
             id: qualityTabs
             visible: root.hasAudio && root.hasVideo
             Layout.fillWidth: true
+            background: null
             GlassTabButton { text: qsTr("Video"); material: root.material }
             GlassTabButton { text: qsTr("Audio"); material: root.material; accent: root.colors.secondary }
             onCurrentIndexChanged: quality.currentIndex = root.visibleChoices.length ? 0 : -1

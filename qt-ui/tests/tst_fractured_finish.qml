@@ -99,4 +99,90 @@ TestCase {
         verify(App.WindowAppearance.importTheme(other))
         compare(App.MaterialTheme.fracturedFinish, "mica")
     }
+
+    function test_every_theme_but_the_classic_ones_offers_hyperglass() {
+        const page = createTemporaryObject(appearancePage, test)
+        const picker = findChild(page, "windowFinish")
+        const levels = findChild(page, "hyperGlassSettings")
+        const structure = findChild(page, "hyperGlassStructure")
+        verify(picker && levels && structure)
+        App.MaterialTheme.windowFinish = App.MaterialTheme.defaultWindowFinish
+        App.MaterialTheme.fracturedFinish = "frosted"
+        for (const id of Object.keys(App.MaterialTheme.builtins)) {
+            App.MaterialTheme.current = id
+            const classic = App.MaterialTheme.isMdmPreset(id)
+            const fractured = id === "fractured-pearl"
+            compare(App.MaterialTheme.hyperGlassSelected, !classic && !fractured, id)
+            tryCompare(picker, "visible", !classic && !fractured, 1000, id)
+            tryCompare(levels, "visible", !classic && !fractured, 1000, id)
+        }
+        App.MaterialTheme.current = "mdm-classic"
+        verify(!App.MaterialTheme.hyperGlassSelected)
+        tryVerify(() => !picker.visible && !levels.visible)
+
+        App.MaterialTheme.current = "black-ceramic"
+        tryVerify(() => picker.visible)
+        verify(!structure.visible, "Only Fractured Acrylic can cut its glass to shards")
+        picker.chosen("material")
+        compare(App.MaterialTheme.windowFinish, "material")
+        verify(!App.MaterialTheme.hyperGlassSelected)
+        tryVerify(() => !levels.visible)
+        App.MaterialTheme.current = "fractured-pearl"
+        App.MaterialTheme.fracturedFinish = "hyperglass"
+        verify(App.MaterialTheme.hyperGlassSelected, "The panel finish decides for Fractured Acrylic")
+        tryVerify(() => structure.visible)
+    }
+
+    function test_window_finish_is_saved_and_travels_with_a_theme() {
+        App.MaterialTheme.current = "porcelain"
+        App.MaterialTheme.windowFinish = "material"
+        const snapshot = App.WindowAppearance.snapshot()
+        App.MaterialTheme.windowFinish = "hyperglass"
+        App.WindowAppearance.applyBackup(snapshot, true)
+        compare(App.MaterialTheme.windowFinish, "material")
+        App.WindowAppearance.applyBackup({"mh-glass-material": "porcelain"}, true)
+        compare(App.MaterialTheme.windowFinish, "hyperglass", "Settings from older versions get the glass")
+
+        App.MaterialTheme.setHyperGlass("frost", 44)
+        const theme = App.WindowAppearance.exportTheme()
+        compare(theme.qt.windowFinish, "hyperglass")
+        compare(theme.qt.hyperGlass.frost, 44)
+        App.MaterialTheme.setHyperGlass("frost", 12)
+        App.MaterialTheme.windowFinish = "material"
+        verify(App.WindowAppearance.importTheme(theme))
+        compare(App.MaterialTheme.windowFinish, "hyperglass")
+        compare(App.MaterialTheme.hyperGlass.frost, 44)
+        theme.qt.windowFinish = "invalid"
+        App.MaterialTheme.windowFinish = "material"
+        verify(App.WindowAppearance.importTheme(theme))
+        compare(App.MaterialTheme.windowFinish, "material")
+
+        App.MaterialTheme.current = "mdm-classic"
+        const classic = App.WindowAppearance.exportTheme()
+        compare(classic.qt.windowFinish, undefined)
+        compare(classic.qt.hyperGlass, undefined)
+    }
+
+    function test_panels_on_glass_keep_their_text_readable() {
+        const theme = App.MaterialTheme
+        for (const id of Object.keys(theme.builtins)) {
+            theme.current = id
+            const palette = theme.palette
+            const limit = theme.glassReadableLimit(palette.ink, palette.muted)
+            const light = theme.glassLightInk(palette.ink)
+            const level = value => value <= .0031308 ? value * 12.92 : 1.055 * Math.pow(value, 1 / 2.4) - .055
+            const wallpapers = (light ? [0, limit] : [limit, 1]).map(value => Qt.rgba(level(value), level(value), level(value), 1))
+            const faces = [
+                [palette.roleFaces?.sidebar || palette.background, palette.sidebarInk || palette.ink],
+                [palette.roleFaces?.content || palette.background, palette.ink],
+                [palette.roleFaces?.footer || palette.background, palette.footerInk || palette.ink]]
+            for (const [face, ink] of faces) {
+                const cover = theme.glassFaceOpacity(face, [ink], .16)
+                verify(cover >= .16 && cover <= 1, id)
+                const wanted = Math.min(4.5, theme.contrastRatio(ink, face))
+                for (const behind of wallpapers)
+                    verify(theme.contrastRatio(ink, theme.mix(behind, face, cover, 1)) >= wanted - .05, id + " " + ink + " on " + face)
+            }
+        }
+    }
 }

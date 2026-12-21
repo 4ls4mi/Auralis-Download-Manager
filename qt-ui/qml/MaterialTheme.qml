@@ -118,7 +118,56 @@ QtObject {
         {label: qsTr("Tray"), value: "tray"}
     ]
     property var hyperGlass: defaultHyperGlass
-    readonly property bool hyperGlassSelected: palette.layout === "fracturedPearl" && fracturedFinish === "hyperglass"
+    // Every theme but the classic materials can wear HyperGlass: its window becomes one slab of
+    // glass and its panels tinted glass on it. Classic materials paint solid desktop windows, and
+    // Fractured Acrylic has HyperGlass among its panel finishes.
+    readonly property string defaultWindowFinish: "hyperglass"
+    property string windowFinish: defaultWindowFinish
+    readonly property var windowFinishChoices: [
+        {label: qsTr("HyperGlass"), value: "hyperglass"},
+        {label: qsTr("Theme's own surface"), value: "material"}
+    ]
+    readonly property bool windowFinishAvailable: !mdmAppearance && palette.layout !== "fracturedPearl"
+    readonly property bool hyperGlassSelected: !mdmAppearance
+        && (windowFinishAvailable ? windowFinish : fracturedFinish) === "hyperglass"
+
+    function wearsHyperGlass(id) {
+        return !isMdmPreset(id)
+            && (profile(id).layout === "fracturedPearl" ? fracturedFinish : windowFinish) === "hyperglass"
+    }
+
+    function windowFinishFor(value, fallback) {
+        return windowFinishChoices.some(choice => choice.value === value) ? value : fallback
+    }
+
+    // How bright (behind light text) or how dark (behind dark text) the wallpaper may be in the
+    // glass while both inks keep a contrast of 4.5:1, as a relative luminance.
+    function glassReadableLimit(ink, mutedInk) {
+        const inks = [ink, mutedInk].map(color => relativeLuminance(color))
+        return glassLightInk(ink) ? Math.max(.01, Math.min(...inks.map(value => (value + .05) / 4.5 - .05)))
+                                  : Math.min(.95, Math.max(...inks.map(value => 4.5 * (value + .05) - .05)))
+    }
+
+    function glassLightInk(ink) {
+        return relativeLuminance(ink) > .18
+    }
+
+    // The least a panel on the glass must cover it, from `least` up, for its own text to stay
+    // readable: a light sidebar in a dark window covers far more than a panel of the window's kind.
+    function glassFaceOpacity(face, inks, least) {
+        const limit = glassReadableLimit(palette.ink, palette.muted)
+        const extremes = (glassLightInk(palette.ink) ? [0, limit] : [limit, 1]).map(luminance => {
+            const level = luminance <= .0031308 ? luminance * 12.92 : 1.055 * Math.pow(luminance, 1 / 2.4) - .055
+            return Qt.rgba(level, level, level, 1)
+        })
+        const needed = inks.map(ink => Math.min(4.5, contrastRatio(ink, face)) - .01)
+        for (let cover = least; cover < 1; cover += .04) {
+            if (extremes.every(behind => inks.every((ink, index) =>
+                    contrastRatio(ink, mix(behind, face, cover, 1)) >= needed[index])))
+                return cover
+        }
+        return 1
+    }
 
     function hyperGlassFor(value, fallback) {
         const base = fallback || defaultHyperGlass

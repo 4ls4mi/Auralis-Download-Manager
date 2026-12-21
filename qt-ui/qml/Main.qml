@@ -23,7 +23,7 @@ AuralisWindow {
     frameShapingEnabled: !fracturedLayout
     acrylicMode: fracturedLayout && !wideSweepVisible
 
-    // Read the desktop picture only while HyperGlass is the chosen finish.
+    // Read the desktop picture only while the theme wears HyperGlass.
     Binding {
         target: desktopPicture
         property: "watching"
@@ -1631,9 +1631,13 @@ AuralisWindow {
                     anchors.fill: parent
                     radius: root.classicLayout ? 0 : 10
                     visible: !root.sideMenus && !root.fracturedLayout
+                    readonly property color face: MaterialTheme.menuColors.surface
+                    readonly property bool glass: root.materialGlass && !root.colors.menuOverride
                     color: root.classicLayout && !root.colors.menuOverride
-                        ? root.colors.mdm?.menubar || MaterialTheme.menuColors.surface
-                        : MaterialTheme.menuColors.surface
+                        ? root.colors.mdm?.menubar || face
+                        : glass ? Qt.alpha(face, MaterialTheme.glassFaceOpacity(face, [MaterialTheme.menuColors.ink], .28)) : face
+                    border.width: glass ? 1 : 0
+                    border.color: Qt.alpha(MaterialTheme.menuColors.ink, .14)
                 }
 
                 GridLayout {
@@ -1992,7 +1996,9 @@ AuralisWindow {
                 Rectangle {
                     anchors.fill: parent
                     radius: 12
-                    color: root.colors.menuOverride || root.colors.railFill || root.colors.accent
+                    readonly property color face: root.colors.menuOverride || root.colors.railFill || root.colors.accent
+                    color: root.materialGlass && !root.colors.menuOverride ? Qt.alpha(face,
+                        MaterialTheme.glassFaceOpacity(face, [root.colors.sidebarInk || root.colors.ink], .5)) : face
                 }
             }
 

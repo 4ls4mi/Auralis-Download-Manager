@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 
 Canvas {
     id: sweep
@@ -17,7 +18,15 @@ Canvas {
     readonly property var profile: MaterialTheme.palette
     readonly property color railColor: profile.railFill || profile.roleFaces?.sidebar
         || profile.navigationFill || profile.background
-    readonly property real surfaceOpacity: backdropAvailable && MaterialTheme.translucency >= 0
+    readonly property bool onGlass: (Window.window as AuralisWindow)?.materialGlass === true
+    // On a HyperGlass window the rail and the pane are tinted glass; the ribbon stays solid, since
+    // the selected row's text is chosen for its color.
+    readonly property color paneColor: profile.roleFaces?.content || profile.background
+    readonly property real railCover: onGlass ? MaterialTheme.glassFaceOpacity(railColor,
+        [profile.sidebarInk || profile.ink, profile.sidebarMuted || profile.muted], .42) : 1
+    readonly property real paneCover: onGlass ? MaterialTheme.glassFaceOpacity(paneColor,
+        [profile.ink, profile.muted], .3) : 1
+    readonly property real surfaceOpacity: !onGlass && backdropAvailable && MaterialTheme.translucency >= 0
         ? Math.max(profile.opaque ? .78 : .42, MaterialTheme.opacityFor(MaterialTheme.current)) : 1
     opacity: surfaceOpacity
     readonly property Item scrollItem: viewport && viewport.contentItem
@@ -152,7 +161,14 @@ Canvas {
             ctx.quadraticCurveTo(seam, top, seam + topRadius, top)
         }
         ctx.closePath()
-        ctx.fillStyle = face
+        if (paneCover < 1) {
+            // A see-through pane lies on the glass, not on the rail and the ribbon beneath it.
+            ctx.globalCompositeOperation = "destination-out"
+            ctx.fillStyle = "#000000"
+            ctx.fill()
+            ctx.globalCompositeOperation = "source-over"
+        }
+        ctx.fillStyle = Qt.alpha(face, paneCover)
         ctx.fill()
         ctx.strokeStyle = Qt.alpha(profile.surfaceLine || profile.divider || profile.edge, .82)
         ctx.lineWidth = 1
@@ -177,7 +193,6 @@ Canvas {
         if (bottom - top < 12 || right - seam < 8)
             return
 
-        const paneColor = profile.roleFaces?.content || profile.background
         const footerColor = profile.roleFaces?.footer || profile.background
 
         ctx.save()
@@ -187,9 +202,9 @@ Canvas {
         }
 
         const base = ctx.createLinearGradient(left, top, right * .56, foot ? foot.bottom : bottom)
-        base.addColorStop(0, railColor)
-        base.addColorStop(.54, railColor)
-        base.addColorStop(1, footerColor)
+        base.addColorStop(0, Qt.alpha(railColor, railCover))
+        base.addColorStop(.54, Qt.alpha(railColor, railCover))
+        base.addColorStop(1, Qt.alpha(footerColor, railCover))
         ctx.fillStyle = base
         ctx.fillRect(left, top, right - left, (foot ? foot.top : bottom) - top)
         if (foot) {
@@ -226,6 +241,8 @@ Canvas {
     onWidthChanged: schedule()
     onHeightChanged: schedule()
     onProfileChanged: requestPaint()
+    onRailCoverChanged: requestPaint()
+    onPaneCoverChanged: requestPaint()
     Component.onCompleted: schedule()
 
     NumberAnimation {
