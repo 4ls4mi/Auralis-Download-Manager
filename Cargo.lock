@@ -634,7 +634,7 @@ dependencies = [
 
 [[package]]
 name = "auralis-qt-engine"
-version = "0.3.109"
+version = "0.3.110"
 dependencies = [
  "hex",
  "mdm-app",
