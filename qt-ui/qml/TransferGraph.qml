@@ -28,6 +28,10 @@ Canvas {
     readonly property bool compact: compactStyle || height < 38
     readonly property bool jellyFlow: animationStyle === "jelly"
     readonly property var mdmColors: MaterialTheme.palette.mdm
+    readonly property bool classicTrace: !!mdmColors && graphMaterial === "default"
+    readonly property bool columnShape: graphShape === "bars" || graphShape === "beads"
+    // The newest sample wears a lit marker; the curve stops short of the edge to show all of it.
+    readonly property real headRoom: classicTrace || columnShape ? 0 : compact ? 2.5 : 5.5
     readonly property bool flowEnabled: (!mdmColors || graphMaterial !== "default") && flowActive && visible && available && !paintingPaused
         && !MaterialTheme.reducedMotion && samples.length > 1 && width >= 2 && height >= 3
         && animationStyle !== "none"
@@ -82,6 +86,20 @@ Canvas {
         return band
     }
 
+    // A vertical band; mirrored bands (the wave) run edge, middle, edge.
+    function band(ctx, top, bottom, stops, mirrored) {
+        const fill = ctx.createLinearGradient(0, top, 0, Math.max(top + 1, bottom))
+        for (const stop of stops) {
+            if (mirrored) {
+                fill.addColorStop(stop[0] * .5, stop[1])
+                fill.addColorStop(1 - stop[0] * .5, stop[1])
+            } else {
+                fill.addColorStop(stop[0], stop[1])
+            }
+        }
+        return fill
+    }
+
     // The reflection moves across the measured path without moving any sample.
     function flowGradient(ctx, first, last) {
         const rebound = jellyFlow ? Math.sin(flowPhase * Math.PI * 7) * (1 - flowPhase) : 0
@@ -112,12 +130,65 @@ Canvas {
         return band
     }
 
+    // Fritsch-Carlson tangents: the curve is monotone between samples, so it passes through
+    // every measured value and never swings above a peak or below zero.
+    function tangents(ys, spacing) {
+        const count = ys.length
+        const slopes = []
+        for (let i = 0; i < count - 1; ++i)
+            slopes.push((ys[i + 1] - ys[i]) / spacing)
+        const m = [slopes[0]]
+        for (let i = 1; i < count - 1; ++i)
+            m.push(slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2)
+        m.push(slopes[count - 2])
+        for (let i = 0; i < count - 1; ++i) {
+            if (slopes[i] === 0) {
+                m[i] = 0
+                m[i + 1] = 0
+                continue
+            }
+            const a = m[i] / slopes[i]
+            const b = m[i + 1] / slopes[i]
+            const length = a * a + b * b
+            if (length > 9) {
+                const t = 3 / Math.sqrt(length)
+                m[i] = t * a * slopes[i]
+                m[i + 1] = t * b * slopes[i]
+            }
+        }
+        return m
+    }
+
+    // Draws through (index * spacing, ys[index]); `reverse` walks back from the newest sample.
+    function curve(ctx, ys, spacing, reverse = false, start = true) {
+        const count = ys.length
+        const straight = count < 3 || graphMaterial === "crystal" || classicTrace
+        const m = straight ? null : tangents(ys, spacing)
+        const third = spacing / 3
+        const first = reverse ? count - 1 : 0
+        if (start)
+            ctx.moveTo(first * spacing, ys[first])
+        else
+            ctx.lineTo(first * spacing, ys[first])
+        for (let step = 1; step < count; ++step) {
+            const i = reverse ? count - 1 - step : step
+            const j = reverse ? i + 1 : i - 1
+            const x = i * spacing
+            if (straight)
+                ctx.lineTo(x, ys[i])
+            else
+                ctx.bezierCurveTo(j * spacing + (x - j * spacing) / 3, ys[j] + m[j] * (reverse ? -third : third),
+                    x - (x - j * spacing) / 3, ys[i] - m[i] * (reverse ? -third : third), x, ys[i])
+        }
+    }
+
+    function heights(peak, floor, range) {
+        return samples.map(value => floor - value / peak * range)
+    }
+
     function trace(ctx, peak, floor, range) {
         ctx.beginPath()
-        const spacing = (width - 1) / (samples.length - 1)
-        ctx.moveTo(0, floor - samples[0] / peak * range)
-        for (let i = 1; i < samples.length; ++i)
-            ctx.lineTo(i * spacing, floor - samples[i] / peak * range)
+        curve(ctx, heights(peak, floor, range), (width - 1 - headRoom) / (samples.length - 1))
     }
 
     function spectrum(tone, shift, alpha) {
@@ -297,6 +368,19 @@ Canvas {
         ctx.fillRect(x - size, y - size, 2 * size, 2 * size)
     }
 
+    // A bar with a fully rounded top, so columns read as soft capsules.
+    function roundedBar(ctx, x, top, barWidth, barHeight) {
+        const radius = Math.min(barWidth / 2, barHeight)
+        ctx.beginPath()
+        ctx.moveTo(x, top + barHeight)
+        ctx.lineTo(x, top + radius)
+        ctx.quadraticCurveTo(x, top, x + radius, top)
+        ctx.lineTo(x + barWidth - radius, top)
+        ctx.quadraticCurveTo(x + barWidth, top, x + barWidth, top + radius)
+        ctx.lineTo(x + barWidth, top + barHeight)
+        ctx.closePath()
+    }
+
     function drawBars(ctx, peak, floor, range, glow, core, edge, flow) {
         const stride = width / samples.length
         const gap = Math.min(3, stride * .27)
@@ -313,9 +397,13 @@ Canvas {
 
             const top = floor - barHeight
             const x = i * stride + gap * .5
+            roundedBar(ctx, x - haloSize, top - haloSize, barWidth + haloSize * 2, barHeight + haloSize)
             ctx.fillStyle = glow
             ctx.globalAlpha = (light ? .16 : .27) * lighting.halo
-            ctx.fillRect(x - haloSize, top - haloSize, barWidth + haloSize * 2, barHeight + haloSize)
+            ctx.fill()
+            ctx.save()
+            roundedBar(ctx, x, top, barWidth, barHeight)
+            ctx.clip()
             ctx.fillStyle = core
             ctx.globalAlpha = .95
             ctx.fillRect(x, top, barWidth, barHeight)
@@ -344,6 +432,18 @@ Canvas {
                 ctx.globalAlpha = .77 * lighting.depth
                 ctx.fillRect(x, floor - barHeight * .24, barWidth, barHeight * .24)
             }
+            // A cylinder's lit left flank and shaded right flank give each capsule its volume.
+            if (barWidth >= 4) {
+                const flank = ctx.createLinearGradient(x, 0, x + barWidth, 0)
+                flank.addColorStop(0, color("#ffffff", .05))
+                flank.addColorStop(.28, color("#ffffff", .30 * lighting.reflection))
+                flank.addColorStop(.42, color("#ffffff", .04))
+                flank.addColorStop(.80, color("#000000", 0))
+                flank.addColorStop(1, color("#000000", .30))
+                ctx.fillStyle = flank
+                ctx.globalAlpha = 1
+                ctx.fillRect(x, top, barWidth, barHeight)
+            }
             ctx.fillStyle = glow
             const upperLight = optic === 3 ? .43 : optic === 4 || optic === 8 || optic === 11 ? .61 : 1
             ctx.globalAlpha = (.57 + .11 * lighting.halo) * upperLight
@@ -370,9 +470,8 @@ Canvas {
                 ctx.fillRect(x, top, barWidth, barHeight)
             }
             if (graphMaterial !== "default") {
-                ctx.save()
-                ctx.beginPath(); ctx.rect(x, top, barWidth, barHeight); ctx.clip()
-                ctx.globalAlpha = graphMaterial === "carbon" ? .88 : graphMaterial === "aurora-mesh" ? .24 : graphMaterial === "satin" ? .28 : graphMaterial === "frosted" ? .38 : .55
+                ctx.globalAlpha = graphMaterial === "carbon" ? .88 : graphMaterial === "aurora-mesh" ? .24 : graphMaterial === "satin" ? .28
+                    : graphMaterial === "frosted" ? .38 : graphMaterial === "neon" ? .20 : graphMaterial === "candy" ? .30 : .55
                 const skin = ctx.createLinearGradient(x, top, x + barWidth, floor)
                 const pale = graphMaterial === "pearl" || graphMaterial === "frosted"
                 skin.addColorStop(0, MaterialTheme.mix(lineColor, "#ffffff", pale ? .75 : .35, 1))
@@ -388,135 +487,555 @@ Canvas {
                         ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+barWidth,y+spacing); ctx.stroke()
                         if (graphMaterial === "aurora-mesh") { ctx.beginPath();ctx.moveTo(x,y+spacing);ctx.lineTo(x+barWidth,y);ctx.stroke() }
                     }
+                } else if (graphMaterial === "candy") {
+                    ctx.fillStyle = "#ffffff"
+                    for (let y = top - barWidth; y < floor; y += barWidth * 1.4) {
+                        ctx.beginPath(); ctx.moveTo(x, y + barWidth); ctx.lineTo(x + barWidth, y)
+                        ctx.lineTo(x + barWidth, y + barWidth * .6); ctx.lineTo(x, y + barWidth * 1.6); ctx.closePath(); ctx.fill()
+                    }
                 } else {
                     ctx.fillStyle = "#ffffff"
                     ctx.fillRect(x+barWidth*.18,top,Math.max(.6,barWidth*(graphMaterial === "frosted" || graphMaterial === "satin" ? .45 : .12)),barHeight)
                 }
-                ctx.restore()
             }
+            ctx.restore()
         }
     }
 
-    // Material affects the surface, never the position or value of measured samples.
-    function paintJelly(ctx, peak, floor, range, flow) {
-        if (graphShape === "line") { paintSatin(ctx,peak,floor,range);return }
-        trace(ctx, peak, floor, range)
-        ctx.lineTo(width - 1, floor)
-        ctx.lineTo(0, floor)
-        ctx.closePath()
-        const body = ctx.createLinearGradient(0, Math.max(0, floor - range), 0, floor)
-        body.addColorStop(0, MaterialTheme.rgba(lineColor, graphMaterial === "frosted" ? .32 : .72))
-        body.addColorStop(.22, MaterialTheme.rgba(endpointColor, graphMaterial === "frosted" ? .22 : .48))
-        body.addColorStop(.65, MaterialTheme.rgba(lineColor, .28))
-        body.addColorStop(1, MaterialTheme.rgba(endpointColor, .56))
-        if (graphMaterial === "mercury") {
-            const metal=ctx.createLinearGradient(0,0,0,height)
-            metal.addColorStop(0,MaterialTheme.mix(lineColor,"#ffffff",.82,1))
-            metal.addColorStop(.22,"#f2efff");metal.addColorStop(.4,MaterialTheme.mix(endpointColor,"#20242c",.65,1))
-            metal.addColorStop(.65,"#b6bed1");metal.addColorStop(1,MaterialTheme.mix(lineColor,"#0b0d17",.6,1))
-            ctx.fillStyle=metal
-        } else if (graphMaterial === "carbon") ctx.fillStyle=MaterialTheme.mix(lineColor,"#121720",.88,1)
-        else if (graphMaterial === "pearl") ctx.fillStyle=gradient(ctx,MaterialTheme.mix(lineColor,"#edf3ff",.68,.75),MaterialTheme.mix(endpointColor,"#eae1ff",.55,.8))
-        else if (graphMaterial === "aurora-mesh") ctx.fillStyle=MaterialTheme.rgba(lineColor,.12)
-        else if (graphMaterial === "satin") ctx.fillStyle=gradient(ctx,MaterialTheme.rgba(lineColor,.32),MaterialTheme.rgba(endpointColor,.22))
-        else ctx.fillStyle = body
+    // Rising bubbles inside a gel: they start where they are and drift up while data flows.
+    function bubbles(ctx, top, bottom, rising) {
+        const count = compact ? 0 : Math.max(5, Math.min(22, Math.round(width / 26)))
+        for (let k = 0; k < count; ++k) {
+            const seed = (k * .618034) % 1
+            const offset = (k * .290131 + .13) % 1
+            const radius = 1.1 + ((k * .7130) % 1) * (height > 90 ? 3.1 : 2.1)
+            const turns = 1 + k % 2
+            const t = rising ? (offset + flowPhase * turns) % 1 : offset
+            const x = seed * width + Math.sin((t + seed) * Math.PI * 2) * 2.2
+            const y = bottom - t * (bottom - top) - radius
+            const alpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t)))
+            ctx.beginPath()
+            ctx.arc(x, y, radius, 0, Math.PI * 2)
+            ctx.globalAlpha = .55 * alpha
+            ctx.fillStyle = MaterialTheme.rgba("#ffffff", .16)
+            ctx.fill()
+            ctx.lineWidth = .8
+            ctx.strokeStyle = MaterialTheme.rgba("#ffffff", .70)
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.arc(x - radius * .35, y - radius * .35, Math.max(.45, radius * .32), 0, Math.PI * 2)
+            ctx.globalAlpha = .85 * alpha
+            ctx.fillStyle = "#ffffff"
+            ctx.fill()
+        }
         ctx.globalAlpha = 1
-        ctx.fill()
-        ctx.save()
-        ctx.clip()
-        const gloss = ctx.createLinearGradient(0, 0, width, height)
-        gloss.addColorStop(0, graphMaterial === "frosted" ? "#95e7f5ff" : "#70ffffff")
-        gloss.addColorStop(.3, "#08ffffff")
-        gloss.addColorStop(.55, "#38ffffff")
-        gloss.addColorStop(1, "#00ffffff")
-        ctx.fillStyle = gloss
-        ctx.fillRect(0, 0, width, height)
-        if (flow) { ctx.fillStyle = flow; ctx.globalAlpha = .35; ctx.fillRect(0, 0, width, height) }
-        if (graphMaterial === "crystal") {
-            const step = (width - 1) / (samples.length - 1)
+    }
+
+    // Sine currents under the surface; they travel with the data and rest when it stops.
+    function currents(ctx, top, bottom, strength) {
+        const depth = bottom - top
+        if (depth < 10 || width < 20)
+            return
+        const drift = flowEnabled ? flowPhase * Math.PI * 2 : 0
+        ctx.lineCap = "round"
+        for (let line = 0; line < (compact ? 1 : 3); ++line) {
+            const y = top + depth * (.38 + line * .2)
+            const amplitude = Math.min(4.5, depth * .05) * (1 + line * .25)
+            const wavelength = Math.max(28, width / (3.4 + line))
+            ctx.beginPath()
+            for (let x = 0; x <= width; x += 4) {
+                const wave = y + Math.sin(x / wavelength * Math.PI * 2 - drift * (1 + line * .5) + line) * amplitude
+                if (x === 0)
+                    ctx.moveTo(x, wave)
+                else
+                    ctx.lineTo(x, wave)
+            }
+            ctx.globalAlpha = strength * (.7 - line * .18)
+            ctx.strokeStyle = gradient(ctx, MaterialTheme.rgba(lineTone.edge, .9), MaterialTheme.rgba(endpointTone.edge, .9))
+            ctx.lineWidth = compact ? .7 : 1.1
+            ctx.stroke()
+        }
+        ctx.globalAlpha = 1
+    }
+
+    // The body of a material, inside the measured region.
+    function skinBody(ctx, top, bottom, mirrored) {
+        const mix = MaterialTheme.mix
+        const color = MaterialTheme.rgba
+        switch (graphMaterial) {
+        case "jelly":
+            return band(ctx, top, bottom, [[0, mix(lineColor, "#ffffff", .30, .80)], [.32, color(lineColor, .60)],
+                [.78, color(endpointColor, .66)], [1, mix(endpointColor, "#05060c", .30, .86)]], mirrored)
+        case "frosted":
+            return band(ctx, top, bottom, [[0, mix(lineColor, "#ffffff", .74, .58)], [.55, mix(endpointColor, "#ffffff", .62, .30)],
+                [1, mix(endpointColor, "#ffffff", .55, .14)]], mirrored)
+        case "crystal":
+            return gradient(ctx, color(lineColor, .50), color(endpointColor, .50))
+        case "satin":
+            return band(ctx, top, bottom, [[0, color(lineColor, .34)], [1, color(endpointColor, .05)]], mirrored)
+        case "pearl": {
+            const sheen = ctx.createLinearGradient(0, 0, width, 0)
+            sheen.addColorStop(0, mix(lineColor, "#ffe3f6", .62, .78))
+            sheen.addColorStop(.36, mix(endpointColor, "#e2fbff", .62, .74))
+            sheen.addColorStop(.68, mix(lineColor, "#efe5ff", .58, .78))
+            sheen.addColorStop(1, mix(endpointColor, "#fff1df", .56, .80))
+            return sheen
+        }
+        case "aurora-mesh":
+            return band(ctx, top, bottom, [[0, color(lineColor, .36)], [1, color(endpointColor, .05)]], mirrored)
+        case "carbon":
+            return mix(lineColor, "#0d1118", .86, 1)
+        case "mercury": {
+            const metal = ctx.createLinearGradient(0, top, 0, bottom)
+            metal.addColorStop(0, mix(lineColor, "#ffffff", .82, 1))
+            metal.addColorStop(.22, "#f2efff")
+            metal.addColorStop(.40, mix(endpointColor, "#20242c", .65, 1))
+            metal.addColorStop(.65, "#b6bed1")
+            metal.addColorStop(1, mix(lineColor, "#0b0d17", .60, 1))
+            return metal
+        }
+        case "neon":
+            return band(ctx, top, bottom, [[0, color(lineColor, .34)], [.45, color(lineColor, .10)], [1, color(endpointColor, 0)]], mirrored)
+        case "northern-lights":
+            return band(ctx, top, bottom, [[0, spectrum(lineTone.glow, -.06, .55)], [.5, spectrum(endpointTone.glow, .08, .22)],
+                [1, color(endpointColor, 0)]], mirrored)
+        case "liquid":
+            return band(ctx, top, bottom, [[0, mix(lineColor, "#ffffff", .22, .62)], [.18, color(lineColor, .58)],
+                [1, mix(endpointColor, "#030712", .38, .90)]], mirrored)
+        case "candy":
+            return gradient(ctx, mix(lineColor, "#ffffff", .08, .92), mix(endpointColor, "#ffffff", .08, .92))
+        default:
+            return band(ctx, top, bottom, [[0, color(lineColor, .52)], [.6, color(endpointColor, .18)], [1, color(endpointColor, .03)]], mirrored)
+        }
+    }
+
+    // Texture and light inside the region; the caller has clipped to it.
+    function skinInterior(ctx, edges, peak, top, bottom, mirrored, flow) {
+        const color = MaterialTheme.rgba
+        const mix = MaterialTheme.mix
+        const depth = bottom - top
+        ctx.globalAlpha = 1
+        switch (graphMaterial) {
+        case "jelly":
+        case "liquid": {
+            ctx.fillStyle = gradient(ctx, color(lineColor, .22), color(endpointColor, .22))
+            ctx.fillRect(0, top, width, depth)
+            // The gel's lip: a bright inner rim just under the surface, then a soft inner glow.
+            for (const edge of edges) {
+                for (const lip of [[compact ? 1.6 : 3.2, compact ? 1.6 : 3.4, .34], [compact ? 4 : 9, compact ? 5 : 11, .07]]) {
+                    ctx.save()
+                    ctx.translate(0, edge.inward * lip[0])
+                    edge.draw()
+                    ctx.lineWidth = lip[1]
+                    ctx.strokeStyle = color("#ffffff", lip[2])
+                    ctx.stroke()
+                    ctx.restore()
+                }
+            }
+            if (graphMaterial === "jelly") {
+                ctx.fillStyle = band(ctx, top, bottom, [[0, color("#ffffff", .26)], [.42, color("#ffffff", 0)], [1, color("#000000", .20)]], mirrored)
+                ctx.fillRect(0, top, width, depth)
+                bubbles(ctx, top, bottom, flowEnabled)
+            } else {
+                currents(ctx, top, bottom, .55)
+                ctx.fillStyle = band(ctx, top, bottom, [[0, color("#ffffff", .10)], [.3, color("#ffffff", 0)], [1, color("#000000", .25)]], mirrored)
+                ctx.fillRect(0, top, width, depth)
+            }
+            break
+        }
+        case "frosted": {
+            ctx.strokeStyle = color("#ffffff", .07)
+            ctx.lineWidth = 1
+            for (let x = -depth; x < width; x += 4) {
+                ctx.beginPath()
+                ctx.moveTo(x, bottom)
+                ctx.lineTo(x + depth, top)
+                ctx.stroke()
+            }
+            const sheen = ctx.createLinearGradient(0, top, width, bottom)
+            sheen.addColorStop(0, color("#ffffff", .30))
+            sheen.addColorStop(.4, color("#ffffff", .04))
+            sheen.addColorStop(.6, color("#ffffff", .14))
+            sheen.addColorStop(1, color("#ffffff", 0))
+            ctx.fillStyle = sheen
+            ctx.fillRect(0, top, width, depth)
+            break
+        }
+        case "crystal": {
+            const step = (width - 1 - headRoom) / (samples.length - 1)
             for (let i = 1; i < samples.length; i++) {
                 const x = (i - 1) * step
-                const top = floor - samples[i - 1] / peak * range
-                const next = floor - samples[i] / peak * range
+                const from = bottom - samples[i - 1] / peak * depth
+                const to = bottom - samples[i] / peak * depth
                 ctx.beginPath()
-                ctx.moveTo(x, top)
-                ctx.lineTo(x + step, next)
-                ctx.lineTo(x + step * .42, floor)
+                ctx.moveTo(x, from)
+                ctx.lineTo(x + step, to)
+                ctx.lineTo(x + step * .42, bottom)
                 ctx.closePath()
-                ctx.fillStyle = i % 2 ? "#40ffffff" : "#550b0630"
+                const facet = ctx.createLinearGradient(x, Math.min(from, to), x + step, bottom)
+                facet.addColorStop(0, color("#ffffff", i % 2 ? .42 : .10))
+                facet.addColorStop(1, color(i % 2 ? endpointColor : lineColor, i % 2 ? .05 : .30))
+                ctx.fillStyle = facet
                 ctx.fill()
-                ctx.strokeStyle = "#32ffffff"
+                ctx.strokeStyle = color("#ffffff", .22)
                 ctx.lineWidth = .6
                 ctx.stroke()
             }
+            break
         }
-        if (graphMaterial === "aurora-mesh") {
-            ctx.strokeStyle=gradient(ctx,lineColor,endpointColor);ctx.lineWidth=.7;ctx.globalAlpha=.65
-            const step=compact?10:16
-            for(let x=-height;x<width+height;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+height,height);ctx.moveTo(x,height);ctx.lineTo(x+height,0);ctx.stroke()}
+        case "satin":
+        case "pearl": {
+            for (const edge of edges) {
+                ctx.save()
+                ctx.translate(0, edge.inward * (compact ? 3 : 7))
+                edge.draw()
+                ctx.lineWidth = compact ? 5 : 12
+                ctx.strokeStyle = color("#ffffff", graphMaterial === "pearl" ? .22 : .10)
+                ctx.stroke()
+                ctx.restore()
+            }
+            if (graphMaterial === "pearl" && !compact) {
+                const step = (width - 1 - headRoom) / (samples.length - 1)
+                for (let i = 2; i < samples.length - 1; i += Math.max(3, Math.round(samples.length / 6))) {
+                    const x = i * step
+                    const y = bottom - samples[i] / peak * depth * .5 - depth * .15
+                    const radius = Math.max(6, depth * .22)
+                    const glint = ctx.createRadialGradient(x - radius * .3, y - radius * .3, 0, x, y, radius)
+                    glint.addColorStop(0, color("#ffffff", .55))
+                    glint.addColorStop(.5, mix(lineColor, "#ffe7fb", .7, .18))
+                    glint.addColorStop(1, color("#ffffff", 0))
+                    ctx.fillStyle = glint
+                    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+                }
+            }
+            break
         }
-        if (graphMaterial === "carbon") {
-            ctx.strokeStyle=MaterialTheme.rgba(lineColor,.35);ctx.lineWidth=.6
-            for(let line=1;line<=8;line++){ctx.save();ctx.translate(0,line*(compact?3:5));trace(ctx,peak,floor,range);ctx.stroke();ctx.restore()}
+        case "aurora-mesh": {
+            ctx.strokeStyle = gradient(ctx, lineColor, endpointColor)
+            ctx.lineWidth = .7
+            ctx.globalAlpha = .45
+            const step = compact ? 10 : 16
+            for (let x = -depth; x < width + depth; x += step) {
+                ctx.beginPath()
+                ctx.moveTo(x, top)
+                ctx.lineTo(x + depth, bottom)
+                ctx.moveTo(x, bottom)
+                ctx.lineTo(x + depth, top)
+                ctx.stroke()
+            }
+            ctx.globalAlpha = 1
+            break
         }
-        // Apply the selected finish inside the measured area for every material.
-        ctx.globalAlpha=.35
-        ctx.fillStyle=opticalShade(ctx,Math.max(0,floor-range),floor,.7)
-        ctx.fillRect(0,0,width,height)
-        ctx.restore()
-        trace(ctx, peak, floor, range)
-        ctx.lineJoin = "round"
+        case "carbon": {
+            ctx.strokeStyle = color(lineColor, .35)
+            ctx.lineWidth = .6
+            for (let line = 1; line <= 8; line++) {
+                for (const edge of edges) {
+                    ctx.save()
+                    ctx.translate(0, edge.inward * line * (compact ? 3 : 5))
+                    edge.draw()
+                    ctx.stroke()
+                    ctx.restore()
+                }
+            }
+            break
+        }
+        case "mercury": {
+            for (const edge of edges) {
+                ctx.save()
+                ctx.translate(0, edge.inward * (compact ? 2 : 5))
+                edge.draw()
+                ctx.lineWidth = compact ? 1 : 2
+                ctx.strokeStyle = color("#ffffff", .55)
+                ctx.stroke()
+                ctx.restore()
+            }
+            break
+        }
+        case "neon": {
+            ctx.fillStyle = color("#000000", .18)
+            for (let y = top; y < bottom; y += 3)
+                ctx.fillRect(0, y, width, 1)
+            break
+        }
+        case "northern-lights": {
+            // Curtains of light hang from the curve; their brightness ripples sideways.
+            const curtain = band(ctx, top, bottom, [[0, color("#ffffff", .55)], [.55, color("#ffffff", .08)], [1, color("#ffffff", 0)]], mirrored)
+            ctx.fillStyle = curtain
+            const drift = flowEnabled ? flowPhase * Math.PI * 2 : 0
+            for (let x = 0; x < width; x += 3) {
+                ctx.globalAlpha = .12 + .22 * Math.pow(Math.sin(x * .045 + drift) * .5 + .5, 3)
+                    + .10 * Math.pow(Math.sin(x * .11 - drift * 1.7) * .5 + .5, 4)
+                ctx.fillRect(x, top, 2, depth)
+            }
+            ctx.globalAlpha = 1
+            ctx.fillStyle = gradient(ctx, spectrum(lineTone.edge, -.12, .26), spectrum(endpointTone.edge, .14, .26))
+            ctx.fillRect(0, top, width, depth)
+            break
+        }
+        case "candy": {
+            const stripe = compact ? 5 : 11
+            const shift = flowEnabled ? flowPhase * stripe * 2 : 0
+            ctx.fillStyle = color("#ffffff", .17)
+            for (let x = -depth - stripe * 2 + shift; x < width + stripe; x += stripe * 2) {
+                ctx.beginPath()
+                ctx.moveTo(x, bottom)
+                ctx.lineTo(x + stripe, bottom)
+                ctx.lineTo(x + stripe + depth, top)
+                ctx.lineTo(x + depth, top)
+                ctx.closePath()
+                ctx.fill()
+            }
+            ctx.fillStyle = band(ctx, top, bottom, [[0, color("#ffffff", .42)], [.40, color("#ffffff", .10)], [.41, color("#ffffff", 0)],
+                [1, color("#000000", .22)]], mirrored)
+            ctx.fillRect(0, top, width, depth)
+            break
+        }
+        default:
+            if (animationStyle === "water" && flowEnabled)
+                currents(ctx, top, bottom, .45)
+            break
+        }
+        // The chosen lighting finish touches every material.
+        if (optic) {
+            ctx.globalAlpha = graphMaterial === "default" ? .45 : .25
+            ctx.fillStyle = opticalShade(ctx, top, bottom, .7)
+            ctx.fillRect(0, top, width, depth)
+        }
+        if (flow) {
+            ctx.globalAlpha = .35
+            ctx.fillStyle = flow
+            ctx.fillRect(0, top, width, depth)
+        }
+        ctx.globalAlpha = 1
+    }
+
+    // The lit outline. Every stroke here follows the measured edge exactly.
+    function skinEdge(ctx, edge) {
+        const color = MaterialTheme.rgba
+        const mix = MaterialTheme.mix
+        const scale = compact ? .62 : 1
+        const strokeEdge = (lineWidth, style, alpha = 1, lift = 0) => {
+            ctx.save()
+            if (lift)
+                ctx.translate(0, lift)
+            edge.draw()
+            ctx.lineWidth = lineWidth * scale
+            ctx.strokeStyle = style
+            ctx.globalAlpha = alpha
+            ctx.stroke()
+            ctx.restore()
+        }
+        ctx.lineJoin = graphMaterial === "crystal" ? "bevel" : "round"
         ctx.lineCap = "round"
-        ctx.strokeStyle = MaterialTheme.rgba(lineColor, .38)
-        ctx.lineWidth = compact ? 5 : 7
-        ctx.stroke()
-        ctx.strokeStyle = gradient(ctx, lineTone.edge, endpointTone.edge)
-        ctx.lineWidth = compact ? 2 : 3
-        ctx.stroke()
-        ctx.strokeStyle = "#b8ffffff"
-        ctx.lineWidth = .7
-        ctx.stroke()
+        // A soft contact shadow lifts the line off the fill.
+        strokeEdge(5, color("#000000", light ? .18 : .34), 1, compact ? 1.2 : 2.4)
+        const edgeGradient = gradient(ctx, lineTone.edge, endpointTone.edge)
+        switch (graphMaterial) {
+        case "neon":
+            strokeEdge(18, gradient(ctx, color(lineTone.glow, .07), color(endpointTone.glow, .07)))
+            strokeEdge(10, gradient(ctx, color(lineTone.glow, .14), color(endpointTone.glow, .14)))
+            strokeEdge(5.5, gradient(ctx, color(lineTone.glow, .55), color(endpointTone.glow, .55)))
+            strokeEdge(2.6, gradient(ctx, mix(lineTone.glow, "#ffffff", .55, 1), mix(endpointTone.glow, "#ffffff", .55, 1)))
+            strokeEdge(1, color("#ffffff", .92))
+            break
+        case "satin":
+            strokeEdge(10, gradient(ctx, mix(lineColor, "#05060c", .45, 1), mix(endpointColor, "#05060c", .45, 1)))
+            strokeEdge(7, gradient(ctx, lineColor, endpointColor), 1, -.8)
+            strokeEdge(2.6, gradient(ctx, mix(lineColor, "#ffffff", .7, 1), mix(endpointColor, "#ffffff", .7, 1)), .75, -2.2)
+            strokeEdge(.9, color("#ffffff", .9), .8, -2.6)
+            break
+        case "mercury":
+            strokeEdge(4.5, "#262b38")
+            strokeEdge(2.8, gradient(ctx, "#f6f8ff", "#9aa4ba"))
+            strokeEdge(1, color("#ffffff", .95), 1, -.6)
+            break
+        case "frosted":
+            strokeEdge(9, color("#ffffff", .16))
+            strokeEdge(2.4, gradient(ctx, frostStart, frostEnd))
+            strokeEdge(1, color("#ffffff", .95))
+            break
+        case "northern-lights":
+            strokeEdge(11, gradient(ctx, spectrum(lineTone.glow, -.08, .20), spectrum(endpointTone.glow, .10, .20)))
+            strokeEdge(2.8, gradient(ctx, spectrum(lineTone.edge, -.08, 1), spectrum(endpointTone.edge, .12, 1)))
+            strokeEdge(1, color("#ffffff", .75))
+            break
+        case "carbon":
+            strokeEdge(2.2, color(lineColor, .95))
+            strokeEdge(.8, color("#ffffff", .55))
+            break
+        case "crystal":
+            strokeEdge(6, color(lineTone.glow, .30))
+            strokeEdge(2.4, edgeGradient)
+            strokeEdge(.9, color("#ffffff", .85))
+            break
+        case "candy":
+            strokeEdge(5, gradient(ctx, mix(lineColor, "#ffffff", .45, 1), mix(endpointColor, "#ffffff", .45, 1)))
+            strokeEdge(1.3, color("#ffffff", .95), 1, -.8)
+            break
+        default:
+            strokeEdge(7.5, color(lineColor, .36))
+            strokeEdge(3.2, edgeGradient)
+            strokeEdge(.9, color("#ffffff", graphMaterial === "pearl" ? .95 : .78), 1, -.7)
+            break
+        }
+        if (flowEnabled)
+            strokeEdge(1.6, flowGradient(ctx, lineTone, endpointTone), .7)
+    }
+
+    // The live marker: a glowing orb on the newest sample, with a ring that pulses while data flows.
+    function head(ctx, x, y, tone) {
+        const size = compact ? 2.2 : 3.5
+        const color = MaterialTheme.rgba
+        const halo = ctx.createRadialGradient(x, y, 0, x, y, size * 4.4)
+        halo.addColorStop(0, color(tone.glow, .55))
+        halo.addColorStop(.4, color(tone.glow, .16))
+        halo.addColorStop(1, color(tone.glow, 0))
+        ctx.globalAlpha = 1
+        ctx.fillStyle = halo
+        ctx.fillRect(x - size * 4.4, y - size * 4.4, size * 8.8, size * 8.8)
+        if (flowEnabled && !compact) {
+            const radius = size * (1.6 + flowPhase * 3.2)
+            const ring = ctx.createRadialGradient(x, y, radius * .72, x, y, radius)
+            ring.addColorStop(0, color(tone.edge, 0))
+            ring.addColorStop(.7, color(tone.edge, .55 * (1 - flowPhase)))
+            ring.addColorStop(1, color(tone.edge, 0))
+            ctx.fillStyle = ring
+            ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+        }
+        ctx.beginPath()
+        ctx.arc(x, y, size, 0, Math.PI * 2)
+        const orb = ctx.createRadialGradient(x - size * .35, y - size * .35, 0, x, y, size)
+        orb.addColorStop(0, "#ffffff")
+        orb.addColorStop(.45, MaterialTheme.mix(tone.edge, "#ffffff", .35, 1))
+        orb.addColorStop(1, tone.glow)
+        ctx.fillStyle = orb
+        ctx.fill()
+    }
+
+    // Area and line graphs of every material share one painter; only the skin differs.
+    function paintJelly(ctx, peak, floor, range, flow) {
+        const spacing = (width - 1 - headRoom) / (samples.length - 1)
+        const last = (samples.length - 1) * spacing
+        const top = floor - range
+        const edge = {inward: 1, draw: () => trace(ctx, peak, floor, range)}
+        ctx.save()
+        trace(ctx, peak, floor, range)
+        ctx.lineTo(last, floor)
+        ctx.lineTo(0, floor)
+        ctx.closePath()
+        if (graphShape === "line") {
+            // A faint wash keeps a line graph readable without hiding the grid.
+            ctx.fillStyle = band(ctx, top, floor, [[0, MaterialTheme.rgba(lineColor, .16)], [1, MaterialTheme.rgba(endpointColor, 0)]], false)
+            ctx.fill()
+        } else {
+            ctx.fillStyle = skinBody(ctx, top, floor, false)
+            ctx.globalAlpha = 1
+            ctx.fill()
+            ctx.clip()
+            skinInterior(ctx, [edge], peak, top, floor, false, flow)
+        }
+        ctx.restore()
+        skinEdge(ctx, edge)
+        head(ctx, last, floor - samples[samples.length - 1] / peak * range, endpointTone)
     }
 
     function paintSatin(ctx, peak, floor, range) {
+        paintJelly(ctx, peak, floor, range, null)
+    }
+
+    // A mirrored waveform: speed grows outwards from the centre line, like sound.
+    function paintWave(ctx, peak, flow) {
+        const center = height / 2
+        const half = Math.max(1, center - (compact ? 2 : 5))
+        const spacing = (width - 1 - headRoom) / (samples.length - 1)
+        const last = (samples.length - 1) * spacing
+        const upper = samples.map(value => center - value / peak * half)
+        const lower = samples.map(value => center + value / peak * half)
+        const edges = [
+            {inward: 1, draw: () => { ctx.beginPath(); curve(ctx, upper, spacing) }},
+            {inward: -1, draw: () => { ctx.beginPath(); curve(ctx, lower, spacing) }}
+        ]
         ctx.save()
-        ctx.translate(0, 2)
-        trace(ctx, peak, floor, range)
-        ctx.strokeStyle = "#80000000"
-        ctx.lineWidth = compact ? 4 : 6
-        ctx.lineJoin = "round"
-        ctx.lineCap = "round"
-        ctx.stroke()
+        ctx.beginPath()
+        curve(ctx, upper, spacing)
+        curve(ctx, lower, spacing, true, false)
+        ctx.closePath()
+        ctx.fillStyle = skinBody(ctx, center - half, center + half, true)
+        ctx.fill()
+        ctx.clip()
+        skinInterior(ctx, edges, peak, center - half, center + half, true, flow)
         ctx.restore()
-        trace(ctx, peak, floor, range)
-        const pale = graphMaterial === "pearl" || graphMaterial === "frosted"
-        const dark = graphMaterial === "carbon"
-        ctx.strokeStyle = gradient(ctx,
-            MaterialTheme.mix(lineColor, dark ? "#161d28" : "#ffffff", dark ? .55 : pale ? .65 : .1,1),
-            MaterialTheme.mix(endpointColor, graphMaterial === "pearl" ? "#ffdbf4" : "#ffffff", graphMaterial === "mercury" ? .85 : graphMaterial === "pearl" ? .65 : .12,1))
-        ctx.lineWidth = (compact ? 3 : 5) * (graphMaterial === "aurora-mesh" ? .6 : graphMaterial === "jelly" ? 1.4 : 1)
-        ctx.lineJoin = graphMaterial === "crystal" ? "bevel" : "round"
-        ctx.lineCap = "round"
+        ctx.beginPath()
+        ctx.moveTo(0, center)
+        ctx.lineTo(width, center)
+        ctx.strokeStyle = MaterialTheme.rgba(lineTone.edge, .35)
+        ctx.lineWidth = 1
         ctx.stroke()
-        ctx.strokeStyle = gradient(ctx,MaterialTheme.mix(lineColor,"#ffffff",.7,1),MaterialTheme.mix(endpointColor,"#ffffff",.7,1))
-        ctx.lineWidth = .6 + lighting.reflection*.6
-        ctx.stroke()
-        if (flowEnabled) {
-            ctx.strokeStyle = flowGradient(ctx,lineTone,endpointTone)
-            ctx.globalAlpha = .6
-            ctx.lineWidth = graphMaterial === "crystal" ? 1.8 : 1
-            ctx.stroke()
+        for (const edge of edges)
+            skinEdge(ctx, edge)
+        const value = samples[samples.length - 1] / peak * half
+        ctx.fillStyle = gradient(ctx, MaterialTheme.rgba(endpointTone.glow, 0), MaterialTheme.rgba(endpointTone.edge, .7))
+        ctx.fillRect(last - .75, center - value, 1.5, value * 2)
+        head(ctx, last, center - value, endpointTone)
+        head(ctx, last, center + value, endpointTone)
+    }
+
+    // Columns of glossy beads; the top bead shrinks to the exact remainder of each sample.
+    function paintBeads(ctx, peak, floor, range) {
+        const stride = width / samples.length
+        const diameter = Math.max(2, Math.min(stride * .82, compact ? 4.5 : 10))
+        const gap = Math.max(.8, diameter * .16)
+        const neon = graphMaterial === "neon"
+        for (let i = 0; i < samples.length; ++i) {
+            const columnHeight = samples[i] / peak * range
+            if (columnHeight < .5)
+                continue
+            const x = i * stride + stride / 2
+            const tone = MaterialTheme.mix(lineTone.glow, endpointTone.glow, i / Math.max(1, samples.length - 1), 1)
+            const edge = MaterialTheme.mix(lineTone.edge, endpointTone.edge, i / Math.max(1, samples.length - 1), 1)
+            const pitch = diameter + gap
+            const whole = Math.floor(columnHeight / pitch)
+            const remainder = (columnHeight - whole * pitch) / pitch
+            for (let bead = 0; bead <= whole; ++bead) {
+                const scale = bead === whole ? remainder : 1
+                if (scale < .12)
+                    break
+                const radius = diameter / 2 * Math.sqrt(scale)
+                const y = floor - bead * pitch - diameter / 2
+                const topBead = bead === whole || (bead === whole - 1 && remainder < .12)
+                if (topBead || neon) {
+                    ctx.beginPath()
+                    ctx.arc(x, y, radius * (neon ? 1.9 : 1.7), 0, Math.PI * 2)
+                    ctx.fillStyle = MaterialTheme.rgba(tone, neon ? .16 : .22)
+                    ctx.fill()
+                }
+                ctx.beginPath()
+                ctx.arc(x, y, radius, 0, Math.PI * 2)
+                ctx.fillStyle = MaterialTheme.mix(tone, "#060812", .30 - .26 * (bead / Math.max(1, whole)), 1)
+                ctx.fill()
+                ctx.beginPath()
+                ctx.arc(x - radius * .12, y - radius * .14, radius * .74, 0, Math.PI * 2)
+                ctx.fillStyle = MaterialTheme.rgba(topBead ? edge : tone, topBead ? .95 : .75)
+                ctx.fill()
+                ctx.beginPath()
+                ctx.arc(x - radius * .34, y - radius * .36, Math.max(.5, radius * .28), 0, Math.PI * 2)
+                ctx.fillStyle = MaterialTheme.rgba("#ffffff", .85)
+                ctx.fill()
+            }
         }
     }
 
     function paintArea(ctx, peak, floor, range, first, last, flow) {
+        const spacing = (width - 1 - headRoom) / (samples.length - 1)
         trace(ctx, peak, floor, range)
-        ctx.lineTo(width - 1, floor)
+        ctx.lineTo((samples.length - 1) * spacing, floor)
         ctx.lineTo(0, floor)
         ctx.closePath()
         const color = MaterialTheme.rgba
-        ctx.fillStyle = gradient(ctx, first.core, last.core)
-        ctx.globalAlpha = (light ? .10 : .15) + lighting.depth * .14
+        ctx.fillStyle = band(ctx, floor - range, floor, [[0, color(first.glow, light ? .30 : .42)], [.55, color(last.glow, .12)],
+            [1, color(last.glow, 0)]], false)
+        ctx.globalAlpha = (light ? .55 : .75) + lighting.depth * .25
         ctx.fill()
 
         const shading = optic
@@ -542,10 +1061,22 @@ Canvas {
             ctx.fill()
         }
 
+        ctx.save()
+        ctx.clip()
+        ctx.globalAlpha = 1
+        // A glassy inner rim just under the surface gives the fill its thickness.
+        ctx.translate(0, compact ? 1.5 : 3)
+        trace(ctx, peak, floor, range)
+        ctx.lineWidth = compact ? 1.4 : 3
+        ctx.strokeStyle = color(first.edge, light ? .18 : .26)
+        ctx.lineJoin = "round"
+        ctx.stroke()
+        ctx.translate(0, compact ? -1.5 : -3)
+        if (animationStyle === "jelly" && flowEnabled)
+            bubbles(ctx, floor - range, floor, true)
+        else if (animationStyle === "water" && flowEnabled)
+            currents(ctx, floor - range, floor, .5)
         if (optic === 9 && width >= 30) {
-            ctx.save()
-            ctx.clip()
-            ctx.globalAlpha = 1
             const spacing = width / (compact ? 4 : 6)
             const curve = Math.sin(flowPhase * Math.PI * 2) * spacing * .14
             ctx.strokeStyle = color(last.edge, .51)
@@ -556,12 +1087,8 @@ Canvas {
                 ctx.quadraticCurveTo(x - spacing * .6 + curve, height * .44, x + spacing * .39, 0)
                 ctx.stroke()
             }
-            ctx.restore()
         } else if (lighting.caustic && width >= 22) {
             // Refracted light is clipped to the real speed history.
-            ctx.save()
-            ctx.clip()
-            ctx.globalAlpha = 1
             const shift = Math.sin(flowPhase * Math.PI * 2)
             const reflection = ctx.createLinearGradient(0, 0, width, 0)
             reflection.addColorStop(0, color(first.glow, 0))
@@ -581,8 +1108,8 @@ Canvas {
                 ctx.bezierCurveTo(width * .64, y + spread, width * .82, y - spread * (.32 + shift * .38), width, y + spread)
                 ctx.stroke()
             }
-            ctx.restore()
         }
+        ctx.restore()
     }
 
     onPaint: {
@@ -597,22 +1124,28 @@ Canvas {
             return
 
         const floor = height - 1
-        ctx.strokeStyle = gridColor
         ctx.lineWidth = 1
-        ctx.globalAlpha = .42
+        const fade = ctx.createLinearGradient(0, 0, width, 0)
+        fade.addColorStop(0, MaterialTheme.rgba(gridColor, 0))
+        fade.addColorStop(.12, MaterialTheme.rgba(gridColor, 1))
+        fade.addColorStop(.88, MaterialTheme.rgba(gridColor, 1))
+        fade.addColorStop(1, MaterialTheme.rgba(gridColor, 0))
+        ctx.strokeStyle = classicTrace ? gridColor : fade
+        ctx.globalAlpha = classicTrace ? .42 : .34
         for (let i = 1; i <= 3; ++i) {
-            const y = i * height / 4
+            const y = Math.round(i * height / 4) + .5
             ctx.beginPath()
             ctx.moveTo(0, y)
             ctx.lineTo(width, y)
             ctx.stroke()
         }
+        ctx.globalAlpha = 1
         if (samples.length < 2)
             return
 
         const peak = Math.max(1, ...samples) * 1.15
         const range = Math.max(1, height - Math.min(8, height * .32))
-        if (mdmColors && graphMaterial === "default") {
+        if (classicTrace) {
             trace(ctx, peak, floor, range)
             ctx.globalAlpha = 1
             ctx.strokeStyle = mdmColors.accent
@@ -626,23 +1159,23 @@ Canvas {
         const core = gradient(ctx, first.core, last.core)
         const edge = gradient(ctx, first.edge, last.edge)
         const flow = flowEnabled ? flowGradient(ctx, first, last) : null
-        if (graphMaterial === "satin" && graphShape === "line") {
-            paintSatin(ctx, peak, floor, range)
+        if (graphShape === "wave") {
+            paintWave(ctx, Math.max(1, ...samples) * 1.08, flow)
             ctx.globalAlpha = 1
             return
         }
-        if (graphMaterial !== "default" && graphShape === "bars") {
-            drawBars(ctx,peak,floor,range,glow,core,edge,flow)
-            ctx.globalAlpha=1
-            return
-        }
-        if (["jelly", "frosted", "crystal", "satin", "pearl", "aurora-mesh", "carbon", "mercury"].includes(graphMaterial)) {
-            paintJelly(ctx, peak, floor, range, flow)
+        if (graphShape === "beads") {
+            paintBeads(ctx, peak, floor, range)
             ctx.globalAlpha = 1
             return
         }
         if (graphShape === "bars") {
             drawBars(ctx, peak, floor, range, glow, core, edge, flow)
+            ctx.globalAlpha = 1
+            return
+        }
+        if (graphMaterial !== "default") {
+            paintJelly(ctx, peak, floor, range, flow)
             ctx.globalAlpha = 1
             return
         }
@@ -714,12 +1247,14 @@ Canvas {
                 * (lowerLight || smoke ? .58 : 1)
             ctx.stroke()
         }
+        const spacing = (width - 1 - headRoom) / (samples.length - 1)
         if (pinpoint) {
-            const spacing = (width - 1) / (samples.length - 1)
             const interval = Math.max(1, Math.floor(samples.length / 5))
             for (let i = interval; i < samples.length - 1; i += interval)
                 pinpointReflection(ctx, i * spacing, floor - samples[i] / peak * range - .42,
                     frostStart, compact ? 1.7 : 2.75)
         }
+        head(ctx, (samples.length - 1) * spacing, floor - samples[samples.length - 1] / peak * range, last)
+        ctx.globalAlpha = 1
     }
 }

@@ -15,6 +15,9 @@
 - Windows evidence and remaining manual checks: [validation notes](docs/GLASS-WINDOWS-VALIDATION.md).
 - **In development:** read-only original MDM release checks report available versions without replacing Glass; integration of upstream application changes remains manual.
 - Installer compilation and runtime/visual evidence are reported separately. Original `main` remains unchanged; no merge is authorized.
+- **In development:** Auralis (Qt) speed graph redrawn with smooth rounded curves, a glowing live point, Mirror wave and Beads shapes and four more materials (Neon tube, Northern lights, Liquid water, Candy gloss); connection pipes with depth (rounded elbows, cylinder shading, shadows and domed joints); the download window keeps its progress bar and graph visible when made small. Windows build and visual review pending.
+- **In development:** Auralis start-download window: a summary card with the file's type icon, its size, and the destination drive with its size, its free space and what stays free after the download. Open folder selects the file in Explorer (or a replacement file manager that supports it). Windows build pending.
+- **In development:** a Downloads list in the Auralis browser extension's popup: the running app's in-progress and completed downloads with Stop, Resume, Start, Retry, Remove (the file stays) and Delete (the file goes, asked first). It reads through the local helper only while the list is open, never private downloads, and the app checks every action again. Check against a running Windows build pending.
 
 What's done for version 0.5.2, what's being built, and what's planned. Each item links to its
 issue, where the details and the discussion are. Released changes are in

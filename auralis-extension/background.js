@@ -3307,7 +3307,51 @@ async function pageMessage(m, sender) {
   return { ok: false };
 }
 
+// The popup's list of the running app's downloads (downloads.js), read and controlled through the
+// local helper only: never the hand-off, the paired destination or the cached rules. Rows carry a
+// name, a status and progress; no path, address or credentials.
+const transferActions = new Map([
+  ["Downloading", "pause"], ["Stopped", "resume"], ["Queued", "start"], ["Error", "retry"],
+  ["Complete", "removeFromList"],
+]);
+// Taking an entry off the list, or deleting it with its file, is asked in the popup first.
+const transferConfirmed = new Set(["removeFromList", "delete"]);
+const transferId = (id) => typeof id === "string" && /^[1-9]\d{0,19}$/.test(id) && BigInt(id) <= 18446744073709551615n;
+async function localDownloads(m) {
+  const list = m.type === "downloads-list";
+  const known = [...transferActions.values(), "delete"].includes(m.action);
+  if (!list && (!transferId(m.id) || !known)) return { ok: false };
+  if (!list && transferConfirmed.has(m.action) && m.confirmed !== true) return { ok: false };
+  const completed = m.completed === true;
+  const request = list ? { op: completed ? "completed" : "list" } : { op: "control", id: m.id, action: m.action };
+  let reply;
+  try {
+    reply = await withTimeout(ext.runtime.sendNativeMessage(HOST, { browserDownloads: request }), 5000);
+  } catch (error) {
+    return { ok: false, why: hostProblem(error) === "not-installed" ? "no-host" : "unavailable" };
+  }
+  if (!reply?.ok) return { ok: false, why: reply?.why === "not-running" ? "not-running" : "unavailable" };
+  const data = reply.browserDownloads;
+  if (!list) return { ok: data?.state === "accepted", stale: data?.state === "stale" };
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  if (data?.state !== "list" || !Array.isArray(data.rows) || data.rows.length > 100 || !count(data.omitted)) return { ok: false };
+  const seen = new Set();
+  const rows = [];
+  for (const row of data.rows) {
+    if (!row || !transferId(row.id) || seen.has(row.id) || typeof row.file !== "string" || row.file.length > 400 ||
+        !transferActions.has(row.status) || (row.status === "Complete") !== completed ||
+        (row.action !== null && row.action !== transferActions.get(row.status)) ||
+        typeof row.delete !== "boolean" || (row.delete && row.status === "Downloading") ||
+        !count(row.downloaded) || !(row.size === null || count(row.size))) return { ok: false };
+    seen.add(row.id);
+    const { id, file, status, action, downloaded, size } = row;
+    rows.push({ id, file, status, action, delete: row.delete, downloaded, size });
+  }
+  return { ok: true, rows, omitted: data.omitted };
+}
+
 async function popupMessage(m, sender) {
+  if (m.type === "downloads-list" || m.type === "downloads-control") return localDownloads(m);
   if (m.type === "desktop-appearance") return desktopAppearance();
   if(m.type === "youtube-sign-in") return youtubeSignIn(sender);
   if (m.type === "state") {

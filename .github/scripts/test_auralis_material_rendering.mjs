@@ -24,31 +24,93 @@ function canvas() {
       if (name === "stroke") strokes.push(path.map(point => [...point]));
     };
   }
+  // A curve segment ends on its sample; its control points are kept to check for overshoot.
+  ctx.bezierCurveTo = (...args) => {
+    assert.ok(args.every(Number.isFinite), `bezierCurveTo: ${args}`);
+    calls.push(["bezierCurveTo", ...args]);
+    path.push(args.slice(4));
+  };
   ctx.beginPath = () => { path = []; };
   ctx.createLinearGradient = (...args) => {
     assert.ok(args.every(Number.isFinite));
     return { addColorStop(offset) { assert.ok(offset >= 0 && offset <= 1); } };
   };
+  ctx.createRadialGradient = (...args) => {
+    assert.ok(args.every(Number.isFinite) && args[2] >= 0 && args[5] >= 0);
+    return { addColorStop(offset) { assert.ok(offset >= 0 && offset <= 1); } };
+  };
   return ctx;
 }
+const graphMaterials = ["jelly", "frosted", "crystal", "satin", "pearl", "aurora-mesh", "carbon", "mercury",
+  "neon", "northern-lights", "liquid", "candy"];
+const tone = { edge: "white", core: "teal", body: "purple", glow: "violet", hsvHue: .7 };
+function graphContext(ctx, samples, extra) {
+  return { ctx, samples, width: 201, height: 100, headRoom: 0, classicTrace: false, flowEnabled: false, flowPhase: 0,
+    light: false, optic: 0, animationStyle: "classic", lighting: { reflection: 1, halo: 1, haloWidth: 1, depth: 1, caustic: 0 },
+    opticalShade: () => "shade", lineColor: "purple", endpointColor: "teal", frostStart: "white", frostEnd: "cyan",
+    lineTone: tone, endpointTone: tone, Qt: { hsva: () => "hue" },
+    MaterialTheme: { rgba: color => color, mix: color => color }, ...extra };
+}
+const graphPainters = ["trace", "curve", "tangents", "heights", "gradient", "band", "spectrum", "bubbles", "currents",
+  "skinBody", "skinInterior", "skinEdge", "head", "paintJelly", "paintSatin", "paintWave", "paintBeads"]
 
 test("each graph material preserves sample values and its top-edge coordinates", () => {
-  const helpers = ["trace", "gradient", "paintJelly", "paintSatin"].map(name => method(graph, name)).join("\n");
-  for (const graphMaterial of ["jelly", "frosted", "crystal", "satin", "pearl", "aurora-mesh", "carbon", "mercury"]) for (const compact of [false, true]) for (const graphShape of ["area", "line"]) {
+  const helpers = graphPainters.map(name => method(graph, name)).join("\n");
+  for (const graphMaterial of graphMaterials) for (const compact of [false, true]) for (const graphShape of ["area", "line"]) {
     const samples = [0, 2, 7, 3, 9, 1], original = [...samples], ctx = canvas();
     const draw = graphMaterial === "satin" && graphShape === "line" ? "paintSatin(ctx,10,99,90)" : "paintJelly(ctx,10,99,90,null)";
-    vm.runInNewContext(helpers + ";" + draw, { ctx, samples, width: 201, height: 100,
-      compact, graphMaterial, graphShape, flowEnabled:false, lighting:{reflection:1}, opticalShade:()=>"shade", lineColor: "purple", endpointColor: "teal",
-      lineTone: { edge: "white" }, endpointTone: { edge: "cyan" }, MaterialTheme: { rgba: color => color, mix:color=>color } });
+    vm.runInNewContext(helpers + ";" + draw, graphContext(ctx, samples, { compact, graphMaterial, graphShape }));
     const expected = samples.map((value, index) => [index * 40, 99 - value / 10 * 90]);
     assert.deepEqual(ctx.strokes.at(-1), expected);
     assert.deepEqual(samples, original);
   }
 });
 
+test("smooth graph curves pass through every sample without overshooting it", () => {
+  const helpers = graphPainters.map(name => method(graph, name)).join("\n");
+  for (const samples of [[0, 2, 7, 3, 9, 1], [5, 5, 5, 0, 10, 10, 1], [0, 0, 12, 0, 0], [1, 2, 3, 4, 5, 60]]) {
+    const ctx = canvas(), ys = samples.map(value => 99 - value / 60 * 90);
+    vm.runInNewContext(helpers + ";ctx.beginPath();curve(ctx,ys,40)", graphContext(ctx, samples, { ys, graphMaterial: "jelly" }));
+    const segments = ctx.calls.filter(([name]) => name === "bezierCurveTo");
+    assert.equal(segments.length, samples.length - 1);
+    segments.forEach(([, x1, y1, x2, y2, x, y], index) => {
+      const low = Math.min(ys[index], ys[index + 1]) - 1e-9, high = Math.max(ys[index], ys[index + 1]) + 1e-9;
+      assert.deepEqual([x, y], [(index + 1) * 40, ys[index + 1]]);
+      assert.ok(y1 >= low && y1 <= high && y2 >= low && y2 <= high, `segment ${index} overshoots`);
+      assert.ok(x1 > index * 40 && x1 < x2 && x2 < x);
+    });
+  }
+});
+
+test("mirror wave and bead graphs keep each sample's measured size", () => {
+  const helpers = graphPainters.map(name => method(graph, name)).join("\n");
+  for (const graphMaterial of ["default", ...graphMaterials]) for (const compact of [false, true]) {
+    const samples = [0, 2, 7, 3, 9, 1], ctx = canvas();
+    vm.runInNewContext(helpers + ";paintWave(ctx,10,null)", graphContext(ctx, samples, { compact, graphMaterial, graphShape: "wave" }));
+    const half = 50 - (compact ? 2 : 5);
+    const upper = samples.map((value, index) => [index * 40, 50 - value / 10 * half]);
+    const lower = samples.map((value, index) => [index * 40, 50 + value / 10 * half]);
+    const same = (path, points) => JSON.stringify(path) === JSON.stringify(points);
+    assert.ok(ctx.strokes.some(path => same(path, upper)), "upper edge");
+    assert.deepEqual(ctx.strokes.at(-1), lower);
+  }
+  for (const compact of [false, true]) {
+    const samples = [0, 2, 7, 3, 9, 1], ctx = canvas();
+    vm.runInNewContext(helpers + ";paintBeads(ctx,10,99,90)", graphContext(ctx, samples, { compact, graphMaterial: "default" }));
+    const stride = 201 / samples.length, diameter = Math.max(2, Math.min(stride * .82, compact ? 4.5 : 10));
+    const pitch = diameter + Math.max(.8, diameter * .16);
+    for (let i = 0; i < samples.length; ++i) {
+      const beads = ctx.calls.filter(([name, x, , radius]) => name === "arc" && x === i * stride + stride / 2 && radius === diameter / 2);
+      const whole = Math.floor(samples[i] / 10 * 90 / pitch);
+      assert.ok(beads.length >= whole, `column ${i}`);
+    }
+    assert.deepEqual(samples, [0, 2, 7, 3, 9, 1]);
+  }
+});
+
 test("bar materials preserve the measured height of every sample", () => {
-  const code=method(graph,"gradient")+method(graph,"drawBars")+";drawBars(ctx,10,99,90,'glow','core','edge',null);";
-  for (const graphMaterial of ["jelly","frosted","crystal","satin","pearl","aurora-mesh","carbon","mercury"]) {
+  const code=["gradient","roundedBar","pinpointReflection","drawBars"].map(name=>method(graph,name)).join("\n")+";drawBars(ctx,10,99,90,'glow','core','edge',null);";
+  for (const graphMaterial of ["default",...graphMaterials]) {
     const samples=[0,2,7,3,9,1], ctx=canvas(), tone={edge:"white",core:"teal",body:"purple"};
     vm.runInNewContext(code,{ctx,samples,width:201,height:100,compact:false,light:false,graphMaterial,optic:0,
       lineColor:"teal",endpointColor:"purple",lineTone:tone,endpointTone:tone,

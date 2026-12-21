@@ -5,6 +5,7 @@
 //! Only connections from 127.0.0.1 with the right token are accepted.
 
 pub mod api;
+pub mod browser_downloads;
 pub mod browsers;
 pub mod capture;
 pub mod extension;
@@ -104,6 +105,11 @@ pub struct Command {
     pub proxy_login: bool,
     /// Automation API (off by default, beyond IDM): `"list"` asks for every download as JSON.
     pub query: Option<String>,
+    /// The browser popup's download list and its controls (local only, with `query`
+    /// `"browser-downloads"`), so an app without it fails closed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(skip)]
+    pub browser_downloads: Option<browser_downloads::Request>,
     /// Automation API: turn it on or off.
     pub api: Option<bool>,
     /// Automation API: `"pause"`, `"start"`, `"remove"` (off the list, its file kept) or

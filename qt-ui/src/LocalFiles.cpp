@@ -99,7 +99,11 @@ QVariantMap downloadDestinationSpace(const QVariant &value)
             const auto available = volume.bytesAvailable();
             if (!volume.isValid() || !volume.isReady() || capacity <= 0 || available < 0)
                 return unavailable;
-            return success(QVariantMap{{QStringLiteral("capacity"), capacity}, {QStringLiteral("available"), available}});
+            // The volume's own words identify the partition in the confirmation window.
+            return success(QVariantMap{{QStringLiteral("capacity"), capacity}, {QStringLiteral("available"), available},
+                                       {QStringLiteral("root"), QDir::toNativeSeparators(volume.rootPath())},
+                                       {QStringLiteral("name"), volume.name()},
+                                       {QStringLiteral("fileSystem"), QString::fromUtf8(volume.fileSystemType())}});
         }
         if (folder.exists() || folder.isSymLink() || folder.isJunction())
             return unavailable;

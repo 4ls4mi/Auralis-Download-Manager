@@ -464,5 +464,193 @@
   "popup_video_hide_fullscreen_title": {
     "message": "While the page is in full screen, its videos show no Download video button",
     "description": "Tooltip of the Hide the download button in full screen option in the toolbar button's popup; Download video is the name of the button over videos"
+  },
+  "downloads_title": {
+    "message": "Downloads",
+    "description": "Heading of the Downloads list in the toolbar button's popup (the running Auralis app's downloads); opening it shows the list"
+  },
+  "downloads_active": {
+    "message": "In progress",
+    "description": "Tab of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): downloads that are running, waiting, stopped or failed"
+  },
+  "downloads_completed": {
+    "message": "Completed",
+    "description": "Tab of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): finished downloads (the history)"
+  },
+  "downloads_refresh": {
+    "message": "Refresh",
+    "description": "Button in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): read the list again now"
+  },
+  "downloads_checking": {
+    "message": "Checking Auralis…",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) while it is being read"
+  },
+  "downloads_waiting": {
+    "message": "Waiting for Auralis…",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) after a button was clicked, until the app answers"
+  },
+  "downloads_none_active": {
+    "message": "Nothing is downloading or waiting.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads), In progress tab, when it is empty"
+  },
+  "downloads_none_completed": {
+    "message": "No completed downloads.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads), Completed tab, when it is empty"
+  },
+  "downloads_not_running": {
+    "message": "Auralis isn't running. Open it to see its downloads.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the desktop app is closed"
+  },
+  "downloads_no_helper": {
+    "message": "The browser helper isn't set up.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the browser cannot reach the native helper that comes with Auralis"
+  },
+  "downloads_unreadable": {
+    "message": "Can't read the downloads. Check that Auralis and this extension are up to date.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the app answered something unexpected"
+  },
+  "downloads_out_of_date": {
+    "message": "The progress is out of date.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the last answer is more than a few seconds old"
+  },
+  "downloads_last_known": {
+    "message": "Showing the last known progress; its buttons are off until the next update.",
+    "description": "Added after another status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the rows shown may have changed since"
+  },
+  "downloads_changed": {
+    "message": "That download changed meanwhile. Check what it shows now.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when a button was clicked on a row whose download had already changed in the app"
+  },
+  "downloads_not_confirmed": {
+    "message": "Auralis didn't confirm it. Check the app before trying again.",
+    "description": "Status line of the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the app did not answer a button's request"
+  },
+  "downloads_status_downloading": {
+    "message": "Downloading",
+    "description": "A row's status in the Downloads list in the toolbar button's popup (the running Auralis app's downloads)"
+  },
+  "downloads_status_queued": {
+    "message": "Waiting",
+    "description": "A row's status in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): in a queue, not started yet"
+  },
+  "downloads_status_stopped": {
+    "message": "Stopped",
+    "description": "A row's status in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): stopped by the user, can resume"
+  },
+  "downloads_status_error": {
+    "message": "Failed",
+    "description": "A row's status in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): the download failed and can be retried"
+  },
+  "downloads_status_complete": {
+    "message": "Completed",
+    "description": "A row's status in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): finished"
+  },
+  "downloads_progress": {
+    "message": "$percent$ · $done$ of $size$",
+    "description": "A row's progress in the Downloads list in the toolbar button's popup (the running Auralis app's downloads), after its status, e.g. '42% · 1.2 MB of 3 MB'",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42%"
+      },
+      "done": {
+        "content": "$2",
+        "example": "1.2 MB"
+      },
+      "size": {
+        "content": "$3",
+        "example": "3 MB"
+      }
+    }
+  },
+  "downloads_progress_unknown": {
+    "message": "$done$ · size unknown",
+    "description": "A row's progress in the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the server did not say the file's size",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "1.2 MB"
+      }
+    }
+  },
+  "downloads_unnamed": {
+    "message": "Download $id$",
+    "description": "A row's name in the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when the download has no file name yet",
+    "placeholders": {
+      "id": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "downloads_stop": {
+    "message": "Stop",
+    "description": "Button on a running row of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): stop (pause) the download; it can resume later. As the app's own Stop"
+  },
+  "downloads_resume": {
+    "message": "Resume",
+    "description": "Button on a stopped row of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): carry on from where it stopped"
+  },
+  "downloads_start": {
+    "message": "Start",
+    "description": "Button on a waiting row of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): start it now"
+  },
+  "downloads_retry": {
+    "message": "Retry",
+    "description": "Button on a failed row of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): try it again"
+  },
+  "downloads_remove": {
+    "message": "Remove",
+    "description": "Button on a completed row of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): take it off the list; the file stays (asked first)"
+  },
+  "downloads_delete": {
+    "message": "Delete",
+    "description": "Button on a row of the Downloads list in the toolbar button's popup (the running Auralis app's downloads): delete the download with its file (asked first)"
+  },
+  "downloads_stop_note": {
+    "message": "Stop pauses: the data so far stays, and Resume carries on.",
+    "description": "Note under the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when a download is running"
+  },
+  "downloads_more": {
+    "message": "$count$ more in Auralis.",
+    "description": "Note under the Downloads list in the toolbar button's popup (the running Auralis app's downloads) when it shows only the first 100",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "downloads_keep": {
+    "message": "Cancel",
+    "description": "Button of the question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads) (Remove or Delete): do nothing"
+  },
+  "downloads_remove_question": {
+    "message": "Remove this download from the list?",
+    "description": "Question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads) after Remove"
+  },
+  "downloads_remove_warning": {
+    "message": "It leaves Auralis's list and its history. The downloaded file stays on the disk.",
+    "description": "Explanation under the Remove question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads)"
+  },
+  "downloads_remove_confirm": {
+    "message": "Remove from list",
+    "description": "Button of the Remove question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): do it"
+  },
+  "downloads_delete_question": {
+    "message": "Delete this download and its file?",
+    "description": "Question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads) after Delete"
+  },
+  "downloads_delete_warning": {
+    "message": "The downloaded file is deleted from the disk, and the download leaves Auralis's list. This cannot be undone.",
+    "description": "Explanation under the Delete question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads), for a finished download"
+  },
+  "downloads_delete_partial_warning": {
+    "message": "The data downloaded so far is deleted from the disk, and the download leaves Auralis's list. This cannot be undone.",
+    "description": "Explanation under the Delete question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads), for an unfinished download"
+  },
+  "downloads_delete_confirm": {
+    "message": "Delete",
+    "description": "Button of the Delete question in the Downloads list in the toolbar button's popup (the running Auralis app's downloads): delete the file and the entry"
   }
 }

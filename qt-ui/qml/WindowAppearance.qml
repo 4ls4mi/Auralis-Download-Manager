@@ -34,8 +34,15 @@ QtObject {
         {label: qsTr("Pearl membrane"), value: "pearl"},
         {label: qsTr("Aurora mesh"), value: "aurora-mesh"},
         {label: qsTr("Carbon contour"), value: "carbon"},
-        {label: qsTr("Liquid mercury"), value: "mercury"}
+        {label: qsTr("Liquid mercury"), value: "mercury"},
+        {label: qsTr("Neon tube"), value: "neon"},
+        {label: qsTr("Northern lights"), value: "northern-lights"},
+        {label: qsTr("Liquid water"), value: "liquid"},
+        {label: qsTr("Candy gloss"), value: "candy"}
     ]
+    readonly property var graphMaterialIds: graphMaterialChoices.map(choice => choice.value)
+    // "wave" and "beads" are Qt-only; the web interface and older theme files know the first three.
+    readonly property var graphShapeIds: ["area", "line", "bars", "wave", "beads"]
     readonly property string graphShape: preferences.graphShape
     readonly property string graphAnimation: preferences.graphAnimation
     readonly property string graphLighting: preferences.graphLighting
@@ -313,6 +320,11 @@ QtObject {
         return choices.includes(value) ? value : fallback
     }
 
+    // The web interface and older theme files draw the Qt-only shapes as their nearest relative.
+    function legacyGraphShape(shape) {
+        return shape === "wave" ? "area" : shape === "beads" ? "bars" : shape
+    }
+
     function indicatorShape(value, fallback) {
         const decoded = {rounded: "round", faceted: "prism", droplet: "bubble"}
         return validChoice(decoded[value] || value, ["material", "round", "square", "bubble", "prism", "ice"], fallback)
@@ -396,7 +408,7 @@ QtObject {
             "mh-glass-track-color": progressTrackColor,
             "mh-glass-connection-shape": shape(connectionShape),
             "mh-glass-connection-material": "liquid-glass",
-            "mh-glass-graph-shape": graphShape,
+            "mh-glass-graph-shape": legacyGraphShape(graphShape),
             "mh-glass-qt-appearance": JSON.stringify(Object.assign({}, preferences, {
                 tint: colorText(MaterialTheme.tintColor),
                 colorTheme: MaterialTheme.colorTheme,
@@ -482,8 +494,8 @@ QtObject {
             connectionShape: indicatorShape(saved.connectionShape || data["mh-glass-connection-shape"], original.connectionShape),
             connectionAnimation: indicatorAnimation(saved.connectionAnimation, original.connectionAnimation),
             connectionLighting: indicatorLighting(saved.connectionLighting, original.connectionLighting),
-            graphMaterial: validChoice(saved.graphMaterial, ["default", "jelly", "frosted", "crystal", "satin", "pearl", "aurora-mesh", "carbon", "mercury"], original.graphMaterial),
-            graphShape: validChoice(saved.graphShape || data["mh-glass-graph-shape"], ["area", "line", "bars"], original.graphShape),
+            graphMaterial: validChoice(saved.graphMaterial, graphMaterialIds, original.graphMaterial),
+            graphShape: validChoice(saved.graphShape || data["mh-glass-graph-shape"], graphShapeIds, original.graphShape),
             graphAnimation: indicatorAnimation(saved.graphAnimation, original.graphAnimation),
             graphLighting: indicatorLighting(saved.graphLighting, original.graphLighting)
         }
@@ -510,7 +522,7 @@ QtObject {
                 connectionIndicator: MaterialTheme.effectiveConnectionPalette, graphIndicator: MaterialTheme.effectiveGraphPalette, progressMaterial: legacy["mh-glass-progress-material"],
                 connectionMaterial: legacy["mh-glass-connection-material"], graphMaterial: "gradient",
                 progressShape: legacy["mh-glass-progress-shape"], connectionShape: legacy["mh-glass-connection-shape"],
-                graphShape: graphShape, trackFinish: progressTrackFinish,
+                graphShape: legacyGraphShape(graphShape), trackFinish: progressTrackFinish,
                 trackColor: progressTrackColor === "material" || colorValid(progressTrackColor) ? "ice" : progressTrackColor,
                 connectionTrackFinish: "recessed", connectionTrackColor: "ice"
             },
@@ -524,7 +536,7 @@ QtObject {
                 customProgressFill: customProgressFill,
                 progressTrackFinish: progressTrackFinish, progressTrackColor: progressTrackColor,
                 connectionShape: connectionShape, connectionAnimation: connectionAnimation, connectionLighting: connectionLighting,
-                graphMaterial: graphMaterial, graphAnimation: graphAnimation, graphLighting: graphLighting,
+                graphMaterial: graphMaterial, graphShape: graphShape, graphAnimation: graphAnimation, graphLighting: graphLighting,
                 reducedMotion: MaterialTheme.reducedMotion,
                 forcedAccent: MaterialTheme.forcedAccent, colorTheme: MaterialTheme.colorTheme,
                 progressPalette: MaterialTheme.progressPalette, connectionPalette: MaterialTheme.connectionPalette,
@@ -582,8 +594,8 @@ QtObject {
             connectionShape: indicatorShape(value.qt?.connectionShape || options.connectionShape, connectionShape),
             connectionAnimation: indicatorAnimation(value.qt?.connectionAnimation, connectionAnimation),
             connectionLighting: indicatorLighting(value.qt?.connectionLighting, connectionLighting),
-            graphMaterial: validChoice(value.qt?.graphMaterial, ["default", "jelly", "frosted", "crystal", "satin", "pearl", "aurora-mesh", "carbon", "mercury"], graphMaterial),
-            graphShape: validChoice(options.graphShape, ["area", "line", "bars"], graphShape),
+            graphMaterial: validChoice(value.qt?.graphMaterial, graphMaterialIds, graphMaterial),
+            graphShape: validChoice(value.qt?.graphShape || options.graphShape, graphShapeIds, graphShape),
             graphAnimation: indicatorAnimation(value.qt?.graphAnimation, graphAnimation),
             graphLighting: indicatorLighting(value.qt?.graphLighting, graphLighting)
         })

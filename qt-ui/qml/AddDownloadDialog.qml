@@ -26,6 +26,17 @@ DetachedDialogWindow {
     property var destinationSpace: null
     property int destinationSpaceRevision: 0
     property bool checkingDestinationSpace: false
+    readonly property string fileNameText: {
+        const path = destination.text.trim() || (confirming ? String(requestInfo.info.save_as || "") : "")
+        return path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1)
+    }
+    readonly property real incomingBytes: confirming && Number(requestInfo.info.size) > 0 ? Number(requestInfo.info.size) : 0
+    readonly property string sourceHost: {
+        const match = confirming ? /^[a-z][a-z0-9+.-]*:\/\/(?:[^@\/?#]*@)?([^\/?#:]+)/i.exec(String(requestInfo.info.url || "")) : null
+        return match ? match[1] : ""
+    }
+    readonly property bool spaceKnown: !!destinationSpace && destinationSpace.capacity > 0 && destinationSpace.available >= 0
+    readonly property bool spaceShort: spaceKnown && incomingBytes > destinationSpace.available
     signal downloadAdded(var id, bool later)
 
     width: 595
@@ -230,11 +241,240 @@ DetachedDialogWindow {
         descriptionEdited = false
     }
 
+    component LegendEntry: RowLayout {
+        id: legendEntry
+        required property color tone
+        required property string valueText
+        spacing: 5
+        Rectangle {
+            Layout.preferredWidth: 9
+            Layout.preferredHeight: 9
+            radius: 4.5
+            color: legendEntry.tone
+            border.color: MaterialTheme.rgba("#ffffff", .35)
+        }
+        NumeralLabel {
+            valueText: legendEntry.valueText
+            color: root.colors.muted
+            font.pixelSize: TypographyScale.pixels(12)
+        }
+    }
+
     bodyContent: [
-        Label {
+        // The file first: what it is, how big it is, and the partition it lands on.
+        Pane {
+            id: summaryCard
+            objectName: "downloadSummaryCard"
+            visible: root.confirming
             Layout.fillWidth: true
-            text: root.confirming ? root.requestInfo.info.url
-                                  : root.torrentMode ? qsTr("Magnet link") : qsTr("Download address")
+            Layout.minimumWidth: 0
+            padding: 14
+            background: GlassSurface { material: root.material; role: "card" }
+            contentItem: ColumnLayout {
+                spacing: 12
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 16
+                    FileTypeBadge {
+                        id: fileBadge
+                        objectName: "downloadFileBadge"
+                        Layout.preferredWidth: 80
+                        Layout.preferredHeight: 98
+                        Layout.alignment: Qt.AlignTop
+                        fileName: root.fileNameText
+                        light: root.colors.light
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
+                        Label {
+                            objectName: "downloadFileName"
+                            Layout.fillWidth: true
+                            text: root.fileNameText || qsTr("Unnamed file")
+                            textFormat: Text.PlainText
+                            elide: Text.ElideMiddle
+                            color: root.colors.text
+                            font.family: root.fontFamilyForText(text)
+                            font.pixelSize: TypographyScale.pixels(18)
+                            font.bold: true
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            NumeralLabel {
+                                objectName: "downloadFileSize"
+                                valueText: !root.confirming ? "" : root.requestInfo.info.probing && root.incomingBytes <= 0
+                                    ? qsTr("Checking size…") : root.incomingBytes > 0 ? Transfer.bytes(root.incomingBytes) : qsTr("Size unknown")
+                                color: root.incomingBytes > 0 ? root.colors.text : root.colors.muted
+                                font.pixelSize: TypographyScale.pixels(root.incomingBytes > 0 ? 27 : 17)
+                                font.bold: true
+                            }
+                            Rectangle {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: kindLabel.implicitWidth + 16
+                                implicitHeight: kindLabel.implicitHeight + 6
+                                radius: height / 2
+                                color: MaterialTheme.rgba(fileBadge.startColor, .16)
+                                border.color: MaterialTheme.rgba(fileBadge.startColor, .55)
+                                Label {
+                                    id: kindLabel
+                                    anchors.centerIn: parent
+                                    text: fileBadge.kindLabel
+                                    color: MaterialTheme.mix(fileBadge.startColor, root.colors.text, root.colors.light ? .65 : .25, 1)
+                                    font.pixelSize: TypographyScale.pixels(11)
+                                    font.bold: true
+                                }
+                            }
+                            Item { Layout.fillWidth: true }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: root.confirming ? (root.sourceHost ? qsTr("From %1").arg(root.sourceHost) : root.requestInfo.info.url) : ""
+                            textFormat: Text.PlainText
+                            elide: Text.ElideMiddle
+                            color: root.colors.muted
+                            ToolTip.visible: sourceHover.hovered && root.confirming
+                            ToolTip.text: root.confirming ? String(root.requestInfo.info.url || "") : ""
+                            HoverHandler { id: sourceHover }
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: root.colors.divider
+                    opacity: .7
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 7
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Canvas {
+                            id: driveGlyph
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 20
+                            readonly property color tone: root.colors.accent
+                            onToneChanged: requestPaint()
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.reset()
+                                const w = width, h = height
+                                const body = ctx.createLinearGradient(0, 2, 0, h - 2)
+                                body.addColorStop(0, MaterialTheme.mix(tone, "#ffffff", .45, 1))
+                                body.addColorStop(.5, MaterialTheme.mix(tone, "#9aa3b8", .45, 1))
+                                body.addColorStop(1, MaterialTheme.mix(tone, "#1a1d26", .55, 1))
+                                ctx.beginPath()
+                                ctx.roundedRect(1, 4, w - 2, h - 8, 3.5, 3.5)
+                                ctx.fillStyle = body
+                                ctx.fill()
+                                ctx.strokeStyle = MaterialTheme.rgba("#000000", .45)
+                                ctx.lineWidth = 1
+                                ctx.stroke()
+                                ctx.fillStyle = MaterialTheme.rgba("#ffffff", .55)
+                                ctx.fillRect(4, 6, w - 8, 1)
+                                ctx.beginPath()
+                                ctx.arc(w - 6, h / 2 + 1.5, 1.7, 0, Math.PI * 2)
+                                ctx.fillStyle = root.spaceShort ? root.colors.destructive : root.colors.positive
+                                ctx.fill()
+                            }
+                            Connections {
+                                target: root
+                                function onSpaceShortChanged() { driveGlyph.requestPaint() }
+                            }
+                        }
+                        Label {
+                            objectName: "downloadDriveName"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: {
+                                const space = root.destinationSpace || {}
+                                const letter = String(space.root || "").replace(/[\\\/]+$/, "")
+                                if (!letter)
+                                    return qsTr("Destination drive")
+                                return space.name ? qsTr("%1  %2").arg(letter).arg(space.name) : letter
+                            }
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            color: root.colors.text
+                            font.bold: true
+                            font.pixelSize: TypographyScale.pixels(14)
+                        }
+                        Label {
+                            visible: !!root.destinationSpace?.fileSystem
+                            text: String(root.destinationSpace?.fileSystem || "")
+                            color: root.colors.muted
+                            font.pixelSize: TypographyScale.pixels(11)
+                        }
+                        NumeralLabel {
+                            visible: root.spaceKnown
+                            valueText: root.spaceKnown ? qsTr("%1 of %2 free").arg(Transfer.bytes(root.destinationSpace.available))
+                                .arg(Transfer.bytes(root.destinationSpace.capacity)) : ""
+                            color: root.colors.text
+                            font.bold: true
+                        }
+                    }
+                    DriveSpaceMeter {
+                        objectName: "downloadDriveMeter"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 14
+                        visible: root.spaceKnown
+                        capacity: root.spaceKnown ? root.destinationSpace.capacity : 0
+                        available: root.spaceKnown ? root.destinationSpace.available : 0
+                        incoming: root.incomingBytes
+                        usedColor: MaterialTheme.mix(root.colors.muted, root.colors.background, .38, 1)
+                        incomingColor: root.colors.accent
+                        warningColor: root.colors.destructive
+                        trackColor: MaterialTheme.mix(root.colors.background, "#000000", .35, 1)
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        visible: root.spaceKnown
+                        spacing: 14
+                        LegendEntry {
+                            tone: MaterialTheme.mix(root.colors.muted, root.colors.background, .38, 1)
+                            valueText: root.spaceKnown ? qsTr("Used %1").arg(Transfer.bytes(root.destinationSpace.capacity - root.destinationSpace.available)) : ""
+                        }
+                        LegendEntry {
+                            visible: root.incomingBytes > 0
+                            tone: root.spaceShort ? root.colors.destructive : root.colors.accent
+                            valueText: qsTr("This download %1").arg(Transfer.bytes(root.incomingBytes))
+                        }
+                        LegendEntry {
+                            visible: root.incomingBytes > 0 && !root.spaceShort
+                            tone: MaterialTheme.mix(root.colors.background, "#000000", .1, 1)
+                            valueText: root.spaceKnown ? qsTr("Free after %1").arg(Transfer.bytes(root.destinationSpace.available - root.incomingBytes)) : ""
+                        }
+                    }
+                    NumeralLabel {
+                        objectName: "downloadDestinationSpace"
+                        Layout.fillWidth: true
+                        visible: valueText !== ""
+                        wrapMode: Text.WordWrap
+                        color: root.spaceShort ? root.colors.destructive : root.colors.muted
+                        font.bold: root.spaceShort
+                        valueText: {
+                            const space = root.destinationSpace
+                            if (root.spaceDestination && space === null)
+                                return qsTr("Checking drive space…")
+                            if (root.spaceShort)
+                                return qsTr("Not enough free space: %1 more is needed on this drive.")
+                                    .arg(Transfer.bytes(root.incomingBytes - space.available))
+                            if (!root.spaceKnown)
+                                return qsTr("Drive space unavailable")
+                            return ""
+                        }
+                    }
+                }
+            }
+        },
+        Label {
+            visible: !root.confirming
+            Layout.fillWidth: true
+            text: root.torrentMode ? qsTr("Magnet link") : qsTr("Download address")
             color: root.colors.muted
             textFormat: Text.PlainText
             elide: Text.ElideMiddle
@@ -258,14 +498,6 @@ DetachedDialogWindow {
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
             text: qsTr("Starting a torrent contacts BitTorrent peers.")
-        },
-        NumeralLabel {
-            visible: root.confirming
-            color: root.colors.muted
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-            valueText: root.confirming ? root.requestInfo.info.probing
-                  ? qsTr("Checking the source…") : qsTr("Size %1").arg(Transfer.bytes(root.requestInfo.info.size)) : ""
         },
         Label {
             visible: root.confirming && !!root.requestInfo.info.error
@@ -338,22 +570,6 @@ DetachedDialogWindow {
                 text: qsTr("Browse…")
                 enabled: !root.busy && !root.waitingForMetadata && !root.pickingDestination
                 onClicked: root.browseDestination()
-            }
-        },
-        NumeralLabel {
-            objectName: "downloadDestinationSpace"
-            visible: root.confirming
-            Layout.fillWidth: true
-            color: root.colors.muted
-            wrapMode: Text.WordWrap
-            valueText: {
-                const space = root.destinationSpace
-                if (root.spaceDestination && space === null)
-                    return qsTr("Checking drive space…")
-                if (space?.capacity > 0 && space.available >= 0)
-                    return qsTr("Drive capacity %1 · Free space %2")
-                        .arg(Transfer.bytes(space.capacity)).arg(Transfer.bytes(space.available))
-                return qsTr("Drive space unavailable")
             }
         },
         Label { visible: root.confirming; text: qsTr("Description"); color: root.colors.muted },

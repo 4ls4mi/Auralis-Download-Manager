@@ -41,6 +41,8 @@ Canvas {
     readonly property real hoseDiameter: 5.5 * sizeScale
     readonly property real nozzleOffset: 3 * sizeScale
     readonly property real manifoldOffset: 15 * sizeScale
+    // The tubes float a little above the card and cast a soft shadow onto it.
+    readonly property real shadowAlpha: MaterialTheme.palette.light ? .17 : .32
 
     Accessible.ignored: true
 
@@ -125,53 +127,167 @@ Canvas {
             ctx.lineTo(points[index].x, points[index].y)
     }
 
+    // Elbows bend like real tubing rather than meeting at a mitre.
+    function bendRadius(diameter) {
+        return diameter * 1.45
+    }
+
+    // Replaces each corner with a sampled arc, so every layer below follows the same rounded centre line.
+    function rounded(points, radius) {
+        if (points.length < 3 || radius <= 0)
+            return points
+        const path = [points[0]]
+        for (let index = 1; index < points.length - 1; ++index) {
+            const before = points[index - 1]
+            const corner = points[index]
+            const after = points[index + 1]
+            const inLength = Math.hypot(corner.x - before.x, corner.y - before.y)
+            const outLength = Math.hypot(after.x - corner.x, after.y - corner.y)
+            if (inLength < .01 || outLength < .01) {
+                path.push(corner)
+                continue
+            }
+            const inX = (corner.x - before.x) / inLength
+            const inY = (corner.y - before.y) / inLength
+            const outX = (after.x - corner.x) / outLength
+            const outY = (after.y - corner.y) / outLength
+            const cross = inX * outY - inY * outX
+            const turn = Math.acos(Math.max(-1, Math.min(1, inX * outX + inY * outY)))
+            if (Math.abs(cross) < .001 || turn < .01) {
+                path.push(corner)
+                continue
+            }
+            const half = Math.tan(turn / 2)
+            const reach = Math.min(radius * half, inLength * .5, outLength * .5)
+            const bend = reach / half
+            const side = cross > 0 ? 1 : -1
+            const startX = corner.x - inX * reach
+            const startY = corner.y - inY * reach
+            const centerX = startX - inY * side * bend
+            const centerY = startY + inX * side * bend
+            const start = Math.atan2(startY - centerY, startX - centerX)
+            const steps = Math.max(2, Math.ceil(turn / (Math.PI / 14)))
+            for (let step = 0; step <= steps; ++step) {
+                const angle = start + side * turn * step / steps
+                path.push(Qt.point(centerX + bend * Math.cos(angle), centerY + bend * Math.sin(angle)))
+            }
+        }
+        path.push(points[points.length - 1])
+        return path
+    }
+
+    function pathLength(points) {
+        return points.slice(1).reduce((length, point, index) =>
+            length + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0)
+    }
+
     function channel(ctx, runs, diameter) {
+        const paths = runs.map(run => rounded(run, bendRadius(diameter)))
+        const groove = (offset, lineWidth, style) => {
+            ctx.beginPath()
+            for (const path of paths)
+                trace(ctx, offset ? railPoints(path, offset, true) : path, false)
+            ctx.lineWidth = lineWidth
+            ctx.strokeStyle = style
+            ctx.stroke()
+        }
         ctx.save()
-        ctx.beginPath()
-        for (const run of runs)
-            trace(ctx, run, false)
         ctx.lineJoin = "round"
         ctx.lineCap = "round"
-        ctx.lineWidth = diameter * 1.38
-        ctx.strokeStyle = MaterialTheme.rgba(channelEdge, .63)
-        ctx.stroke()
-        ctx.lineWidth = diameter * 1.25
-        ctx.strokeStyle = MaterialTheme.mix(channelColor, "#050812", .63, .92)
-        ctx.stroke()
+        // A carved groove: its lower lip catches the light, its upper wall falls into shadow.
+        groove(diameter * .10, diameter * 1.44, MaterialTheme.rgba(channelEdge, .72))
+        groove(0, diameter * 1.25, MaterialTheme.mix(channelColor, "#050812", .63, .92))
+        groove(-diameter * .24, diameter * .60, MaterialTheme.rgba("#000000", .30))
         ctx.restore()
     }
 
-    function intake(ctx, point, diameter, tone, active) {
-        const radius = diameter * .49
+    function dropShadow(ctx, center, radius) {
         ctx.beginPath()
-        ctx.arc(point.x, point.y, radius, 0, Math.PI * 2)
-        ctx.lineWidth = diameter * .10
-        ctx.strokeStyle = MaterialTheme.rgba(tone.edge, active ? .72 : .44)
-        ctx.fillStyle = MaterialTheme.mix(tone.body, channelColor, .45, 1)
-        ctx.fill()
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(point.x, point.y, radius * .50, 0, Math.PI * 2)
-        ctx.fillStyle = MaterialTheme.mix(tone.core, tone.glow, active ? .46 : .22, 1)
+        ctx.arc(center.x + radius * .24, center.y + radius * .38, radius * 1.04, 0, Math.PI * 2)
+        ctx.fillStyle = MaterialTheme.rgba("#000000", shadowAlpha)
         ctx.fill()
     }
 
-    function rail(ctx, points, offset, screenAligned = false) {
+    // A domed fitting lit from the upper left.
+    function dome(ctx, center, radius, tone, active) {
+        dropShadow(ctx, center, radius)
+        const lit = ctx.createRadialGradient(center.x - radius * .38, center.y - radius * .42, radius * .06,
+            center.x, center.y, radius)
+        lit.addColorStop(0, MaterialTheme.mix(tone.edge, "#ffffff", .55, 1))
+        lit.addColorStop(.32, MaterialTheme.mix(tone.glow, tone.body, .25, 1))
+        lit.addColorStop(.80, MaterialTheme.mix(tone.body, "#05060c", .42, 1))
+        lit.addColorStop(1, MaterialTheme.mix(tone.core, "#020308", .72, 1))
         ctx.beginPath()
+        ctx.arc(center.x, center.y, radius, 0, Math.PI * 2)
+        ctx.fillStyle = lit
+        ctx.fill()
+        ctx.lineWidth = Math.max(.6, radius * .13)
+        ctx.strokeStyle = MaterialTheme.rgba(tone.edge, active ? .58 : .30)
+        ctx.stroke()
+    }
+
+    function intake(ctx, point, diameter, tone, active) {
+        const radius = diameter * .64
+        dome(ctx, point, radius, tone, active)
+        // The bore: a dark well whose liquid glows while data flows.
+        const bore = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius * .46)
+        bore.addColorStop(0, MaterialTheme.mix(tone.glow, tone.edge, active ? .5 : 0, active ? 1 : .55))
+        bore.addColorStop(.62, MaterialTheme.mix(tone.core, tone.glow, active ? .4 : .1, 1))
+        bore.addColorStop(1, MaterialTheme.mix(tone.core, "#020308", .7, 1))
+        ctx.beginPath()
+        ctx.arc(point.x + radius * .04, point.y + radius * .06, radius * .46, 0, Math.PI * 2)
+        ctx.fillStyle = bore
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(point.x - radius * .40, point.y - radius * .44, Math.max(.5, radius * .14), 0, Math.PI * 2)
+        ctx.fillStyle = MaterialTheme.rgba("#ffffff", active ? .85 : .55)
+        ctx.fill()
+    }
+
+    // Points offset from a centre line. Screen-aligned rails keep their light on the upper left
+    // wherever the tube travels, so a negative offset always faces the light.
+    function railPoints(points, offset, screenAligned = false) {
+        const rail = []
+        let previous = 1
         for (let index = 0; index < points.length; ++index) {
             const point = points[index]
-            const before = points[index - 1]
-            const after = points[index + 1]
-            const normalX = (before ? Math.sign(before.y - point.y) : 0) + (after ? Math.sign(point.y - after.y) : 0)
-            const normalY = (before ? Math.sign(point.x - before.x) : 0) + (after ? Math.sign(after.x - point.x) : 0)
-            // Fixed lighting keeps the lower edge lit even where the pipe travels left.
-            const x = point.x + offset * Math.sign(screenAligned ? Math.abs(normalX) : normalX)
-            const y = point.y + offset * Math.sign(screenAligned ? Math.abs(normalY) : normalY)
-            if (index === 0)
-                ctx.moveTo(x, y)
-            else
-                ctx.lineTo(x, y)
+            let normalX = 0
+            let normalY = 0
+            for (const [from, to] of [[points[index - 1], point], [point, points[index + 1]]]) {
+                if (!from || !to)
+                    continue
+                const length = Math.hypot(to.x - from.x, to.y - from.y)
+                if (length < .001)
+                    continue
+                normalX += -(to.y - from.y) / length
+                normalY += (to.x - from.x) / length
+            }
+            const length = Math.hypot(normalX, normalY)
+            if (length < .001) {
+                rail.push(point)
+                continue
+            }
+            normalX /= length
+            normalY /= length
+            // Keep a constant distance through bends: lengthen the offset by the corner's mitre.
+            const from = points[index - 1] || point
+            const to = points[index - 1] ? point : points[index + 1]
+            const span = Math.hypot(to.x - from.x, to.y - from.y)
+            const facing = span > .001 ? Math.abs(normalX * -(to.y - from.y) + normalY * (to.x - from.x)) / span : 1
+            const mitre = Math.min(1.6, 1 / Math.max(.62, facing))
+            let sign = 1
+            if (screenAligned) {
+                const toward = normalX + normalY
+                sign = Math.abs(toward) < .02 ? previous : toward < 0 ? -1 : 1
+                previous = sign
+            }
+            rail.push(Qt.point(point.x + normalX * offset * sign * mitre, point.y + normalY * offset * sign * mitre))
         }
+        return rail
+    }
+
+    function rail(ctx, points, offset, screenAligned = false) {
+        trace(ctx, offset ? railPoints(points, offset, screenAligned) : points)
     }
 
     function pipeGradient(ctx, first, last, fromColor, toColor, alpha) {
@@ -360,11 +476,57 @@ Canvas {
         }
     }
 
-    function pipe(ctx, points, firstTone, lastTone, active, offset, animation, finish, diameter, primary = false) {
+    // The tube's body: bands across its diameter, darkest at the wall and brightest toward the light,
+    // shade a glass cylinder. A specular streak and the reflected rim light on the far side finish it.
+    function cylinder(ctx, points, firstTone, lastTone, active, finish, diameter, optic) {
         const first = points[0]
         const last = points[points.length - 1]
-        const total = points.slice(1).reduce((length, point, index) =>
-            length + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0)
+        const mix = MaterialTheme.mix
+        const frost = optic === 1
+        const dark = optic === 4 || optic >= 11
+        const lift = (active ? 1 : .64) * (dark ? .62 : 1)
+        const bands = [
+            [1.00, 0, mix(firstTone.core, "#04050b", .55, 1), mix(lastTone.core, "#04050b", .55, 1), frost ? .78 : 1],
+            [.86, -.03, firstTone.core, lastTone.core, frost ? .62 : dark ? .97 : .93],
+            [.66, -.07, mix(firstTone.core, firstTone.glow, .45, 1), mix(lastTone.core, lastTone.glow, .45, 1), (frost ? .55 : .86) * lift],
+            [.45, -.12, firstTone.glow, lastTone.glow, (frost ? .48 : .80) * lift * finish.reflection],
+            [.24, -.18, frost ? mix(firstTone.edge, "#f2fbff", .5, 1) : firstTone.edge,
+                frost ? mix(lastTone.edge, "#f2fbff", .5, 1) : lastTone.edge, .72 * lift * finish.reflection]
+        ]
+        for (const [width, offset, from, to, alpha] of bands) {
+            rail(ctx, points, offset * diameter, true)
+            ctx.lineWidth = diameter * width
+            ctx.strokeStyle = pipeGradient(ctx, first, last, from, to, alpha)
+            ctx.stroke()
+        }
+        rail(ctx, points, -diameter * .27, true)
+        ctx.lineWidth = Math.max(.6, diameter * .09)
+        ctx.strokeStyle = MaterialTheme.rgba("#ffffff", (active ? .80 : .46) * finish.reflection * (dark ? .55 : 1))
+        ctx.stroke()
+        rail(ctx, points, diameter * .36, true)
+        ctx.lineWidth = Math.max(.5, diameter * .07)
+        ctx.strokeStyle = pipeGradient(ctx, first, last, firstTone.glow, lastTone.glow, active ? .46 : .22)
+        ctx.stroke()
+    }
+
+    function castShadow(ctx, points, diameter) {
+        ctx.save()
+        ctx.translate(diameter * .26, diameter * .44)
+        trace(ctx, points)
+        ctx.lineWidth = diameter * 1.5
+        ctx.strokeStyle = MaterialTheme.rgba("#000000", shadowAlpha * .42)
+        ctx.stroke()
+        ctx.lineWidth = diameter * 1.02
+        ctx.strokeStyle = MaterialTheme.rgba("#000000", shadowAlpha)
+        ctx.stroke()
+        ctx.restore()
+    }
+
+    function pipe(ctx, corners, firstTone, lastTone, active, offset, animation, finish, diameter, primary = false) {
+        const points = rounded(corners, bendRadius(diameter))
+        const first = points[0]
+        const last = points[points.length - 1]
+        const total = pathLength(points)
         if (total < 2)
             return
 
@@ -374,28 +536,15 @@ Canvas {
         const underlit = optic === 3
         const smoke = optic === 4
 
-        trace(ctx, points)
         ctx.lineJoin = "round"
         ctx.lineCap = "butt"
-
+        castShadow(ctx, points, diameter)
+        trace(ctx, points)
         ctx.lineWidth = diameter + finish.haloWidth * diameter * .45
         ctx.strokeStyle = pipeGradient(ctx, first, last, firstTone.glow, lastTone.glow, (active ? .22 : .08) * finish.halo)
         ctx.stroke()
-        ctx.lineWidth = diameter
-        ctx.strokeStyle = frost
-            ? MaterialTheme.mix(firstTone.body, lastTone.body, .5, .65)
-            : MaterialTheme.mix(firstTone.core, lastTone.core, .5, smoke ? .96 : .89)
-        ctx.stroke()
-        ctx.lineWidth = diameter * (frost ? .89 : .74)
-        const tintAlpha = frost ? .80 : underlit ? .46 : (smoke || optic >= 11) ? .31 : 1
-        ctx.strokeStyle = pipeGradient(ctx, first, last, firstTone.glow, lastTone.glow,
-            (active ? .63 : .32) * finish.reflection * tintAlpha)
-        ctx.stroke()
-        ctx.lineWidth = diameter * (.34 + .12 * finish.depth)
-        ctx.strokeStyle = frost
-            ? pipeGradient(ctx, first, last, firstTone.body, lastTone.body, .33)
-            : pipeGradient(ctx, first, last, firstTone.core, lastTone.core, .62 + .28 * finish.depth)
-        ctx.stroke()
+        cylinder(ctx, points, firstTone, lastTone, active, finish, diameter, optic)
+        trace(ctx, points)
         ctx.lineWidth = diameter * .12
         ctx.strokeStyle = animation === "classic" && optic !== 12
             ? currentGradient(ctx, first, last, firstTone, lastTone, total, active, offset)
@@ -444,14 +593,10 @@ Canvas {
                 firstTone.edge, lastTone.edge, active ? .95 : .69, true)
             pipeRail(ctx, points, diameter * .42, Math.max(.83, diameter * .09),
                 firstTone.glow, lastTone.glow, active ? .87 : .62, true)
-        } else {
-            pipeRail(ctx, points, -diameter * .31, Math.max(.8, diameter * .11),
-                firstTone.edge, lastTone.edge, (active ? .82 : .38) * finish.reflection)
-            pipeRail(ctx, points, diameter * .28, Math.max(.75, diameter * .09),
-                firstTone.glow, lastTone.glow, active ? .55 : .28)
-            if (finish.caustic > 0)
-                pipeRail(ctx, points, diameter * .19, Math.max(.55, diameter * .06),
-                    firstTone.edge, lastTone.edge, active ? .77 : .30)
+        } else if (finish.caustic > 0) {
+            // The cylinder carries the plain finish's highlight; caustics add a refracted seam.
+            pipeRail(ctx, points, diameter * .19, Math.max(.55, diameter * .06),
+                firstTone.edge, lastTone.edge, active ? .77 : .30, true)
         }
         // The hose bore stays lit. Its own droplet carries the visible motion.
         if (total >= 16 && active && animateFlow && animation !== "none")
@@ -469,6 +614,10 @@ Canvas {
         const optic = connectionFinish.optic || 0
         const darkCollar = optic === 4 || optic >= 11
         ctx.beginPath()
+        ctx.ellipse(outlet.x - collar + collar * .22, collarTop + collarHeight * .30, collar * 2, collarHeight)
+        ctx.fillStyle = MaterialTheme.rgba("#000000", shadowAlpha)
+        ctx.fill()
+        ctx.beginPath()
         ctx.ellipse(outlet.x - collar, collarTop, collar * 2, collarHeight)
         if (optic === 3) {
             const lowerLight = ctx.createLinearGradient(outlet.x, collarTop, outlet.x, collarTop + collarHeight)
@@ -480,6 +629,14 @@ Canvas {
             ctx.fillStyle = pipeGradient(ctx, Qt.point(outlet.x - collar, outlet.y), Qt.point(outlet.x + collar, outlet.y),
                 darkCollar ? first.body : first.glow, darkCollar ? last.body : last.glow, active ? .92 : .48)
         }
+        ctx.fill()
+        // Round the collar: lit on the left, shaded on the right like the hose above it.
+        const round = ctx.createLinearGradient(outlet.x - collar, 0, outlet.x + collar, 0)
+        round.addColorStop(0, MaterialTheme.rgba("#000000", .18))
+        round.addColorStop(.26, MaterialTheme.rgba("#ffffff", active ? .42 : .24))
+        round.addColorStop(.46, MaterialTheme.rgba("#ffffff", 0))
+        round.addColorStop(1, MaterialTheme.rgba("#000000", .40))
+        ctx.fillStyle = round
         ctx.fill()
         ctx.lineWidth = .8 * sizeScale
         const rimAlpha = optic === 12 ? (active ? .96 : .68) : (active ? .84 : .48) * connectionFinish.reflection
@@ -610,6 +767,11 @@ Canvas {
         if (lower.y > junction.y)
             pipe(ctx, [junction, lower], progressEndTone, connectionStartTone,
                 flowing && feedingConnections, 13, connectionAnimation, connectionFinish, mainDiameter)
+        // A tee where each manifold leaves the trunk.
+        for (const row of connectionRows()) {
+            if (row.y > junction.y + mainDiameter && row.y <= lower.y + 1)
+                dome(ctx, Qt.point(gutter, row.y), mainDiameter * .60, connectionStartTone, flowing && row.receiving)
+        }
         intake(ctx, inlet, mainDiameter, progressStartTone, flowing)
         intake(ctx, junction, mainDiameter, progressEndTone, flowing)
     }
@@ -644,6 +806,8 @@ Canvas {
                     droplet(ctx, port.point, port.surface, port.width, port.index)
                 nozzle(ctx, port.point, receiving)
             }
+            // The manifold ends in a sealed, domed cap.
+            dome(ctx, row.headerEnd, branchDiameter * .58, connectionEndTone, flowing && row.receiving)
         }
     }
 

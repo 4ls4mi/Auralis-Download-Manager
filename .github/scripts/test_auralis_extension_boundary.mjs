@@ -156,6 +156,60 @@ test("extension UI, tab content, and unknown senders stay separately authorized"
   assert.equal(native.filter(([, entry]) => entry.open).length, 1);
 });
 
+test("the popup's Downloads list reads the local app only, checked row by row", async () => {
+  const { script, message } = await browser(false);
+  const popup = { id: "fixture", url: "chrome-extension://fixture/popup.html" };
+  const asked = [];
+  let reply = { ok: false, why: "not-running" };
+  script.browser.runtime.sendNativeMessage = async (host, m) => {
+    asked.push(plain(m));
+    return plain(reply);
+  };
+  const id = "18446744073709551615";
+  const list = { type: "downloads-list" };
+  const pause = { type: "downloads-control", id, action: "pause" };
+  const row = { id, file: "song.mp3", status: "Downloading", action: "pause", delete: false, downloaded: 20, size: 100 };
+  assert.deepEqual(plain(await message(list, popup)), { ok: false, why: "not-running" });
+  // Only the popup: not a page, another extension or the options page.
+  for (const sender of [
+    { id: "fixture", url: "https://page.example.test/", tab: { id: 4 } },
+    { id: "other", url: popup.url },
+    { id: "fixture", url: "chrome-extension://fixture/options.html" },
+  ]) {
+    for (const m of [list, pause]) await message(m, sender);
+  }
+  // Unknown actions, loose ids, and Remove or Delete without the popup's confirmation never go out.
+  for (const bad of [{ action: "remove" }, { action: "cancel" }, { action: "stop_queue" }, { action: "removeFromList" },
+    { action: "delete" }, { action: "delete", confirmed: "yes" }, { id: 7 }, { id: "01" }, { id: "18446744073709551616" }]) {
+    assert.equal((await message({ ...pause, ...bad }, popup)).ok, false, JSON.stringify(bad));
+  }
+  assert.equal(asked.length, 1);
+  reply = { ok: true, browserDownloads: { state: "list", rows: [{ ...row, path: "C:/private", url: "https://secret.test/" }], omitted: 0 } };
+  assert.deepEqual(plain(await message(list, popup)), { ok: true, rows: [row], omitted: 0 });
+  assert.deepEqual(asked.at(-1), { browserDownloads: { op: "list" } });
+  // A row that doesn't hold together makes the whole answer unreadable.
+  for (const rows of [[row, row], [{ ...row, action: "remove" }], [{ ...row, downloaded: -1 }], [{ ...row, delete: true }],
+    [{ ...row, delete: undefined }], [{ ...row, status: "Complete", action: "removeFromList" }]]) {
+    reply.browserDownloads.rows = rows;
+    assert.equal((await message(list, popup)).ok, false, JSON.stringify(rows));
+  }
+  const done = { ...row, status: "Complete", action: "removeFromList", delete: true };
+  reply.browserDownloads.rows = [done];
+  assert.deepEqual(plain((await message({ ...list, completed: true }, popup)).rows), [done]);
+  assert.deepEqual(asked.at(-1), { browserDownloads: { op: "completed" } });
+  reply = { ok: true, browserDownloads: { state: "accepted" } };
+  for (const action of ["pause", "resume", "start", "retry"]) {
+    assert.equal((await message({ ...pause, action, url: "https://ignored.test/" }, popup)).ok, true);
+    assert.deepEqual(asked.at(-1), { browserDownloads: { op: "control", id, action } });
+  }
+  for (const action of ["removeFromList", "delete"]) {
+    assert.equal((await message({ ...pause, action, confirmed: true, files: false }, popup)).ok, true);
+    assert.deepEqual(asked.at(-1), { browserDownloads: { op: "control", id, action } });
+  }
+  reply = { ok: true, browserDownloads: { state: "stale" } };
+  assert.deepEqual(plain(await message(pause, popup)), { ok: false, stale: true });
+});
+
 test("automatic Firefox downloads keep the observed header or its explicit absence", async () => {
   let storeReads = 0;
   const { script, emit, native } = await browser(true, { listCookies: async () => { storeReads++; return []; } });

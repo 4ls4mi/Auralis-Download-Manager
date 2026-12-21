@@ -37,9 +37,13 @@
 #include <QStringConverter>
 #include <QTemporaryDir>
 #include <QVersionNumber>
+#include <iterator>
 #include <memory>
+#include <thread>
 #include <windows.h>
 #include <dwmapi.h>
+#include <shlobj.h>
+#include <shlwapi.h>
 #endif
 
 namespace {
@@ -99,6 +103,51 @@ QString readFylrDestination(const QString &resultPath)
         || path.startsWith(u':') || !file.isAbsolute() || file.fileName().isEmpty() || QDir::cleanPath(path) != path)
         return {};
     return QDir::toNativeSeparators(path);
+}
+
+// The program Windows runs to open a folder: a replacement file manager when one is set.
+QString folderOpener()
+{
+    wchar_t buffer[2 * MAX_PATH] = {};
+    DWORD length = DWORD(std::size(buffer));
+    if (FAILED(AssocQueryStringW(ASSOCF_NOTRUNCATE | ASSOCF_INIT_IGNOREUNKNOWN, ASSOCSTR_EXECUTABLE,
+                                 L"Folder", L"open", buffer, &length)))
+        return {};
+    return QDir::fromNativeSeparators(QString::fromWCharArray(buffer));
+}
+
+// Show `file` selected in its folder. A replacement file manager that reads Explorer's
+// `/select,"path"` request gets it; any other replacement opens the folder, as Explorer's
+// selection call would start Explorer instead of the program the user chose.
+bool revealInFolder(const QFileInfo &file)
+{
+    const auto nativePath = QDir::toNativeSeparators(file.absoluteFilePath());
+    const QFileInfo opener(folderOpener());
+    const auto program = opener.fileName().toLower();
+    if (!program.isEmpty() && program != QStringLiteral("explorer.exe")) {
+        static const QStringList explorerCompatible{QStringLiteral("rustyfiles.exe")};
+        if (!explorerCompatible.contains(program) || !opener.isFile())
+            return false;
+        QProcess process;
+        process.setProgram(opener.absoluteFilePath());
+        // Explorer's syntax quotes the path after the comma; Windows paths can't contain a quote.
+        process.setNativeArguments(QStringLiteral("/select,\"%1\"").arg(nativePath));
+        return process.startDetached();
+    }
+    // A sleeping disk or network folder can take seconds to answer: keep the window responsive.
+    std::thread([path = nativePath.toStdWString(), folder = QDir::toNativeSeparators(file.absolutePath()).toStdWString()] {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        bool shown = false;
+        if (PIDLIST_ABSOLUTE item = ILCreateFromPathW(path.c_str())) {
+            shown = SUCCEEDED(SHOpenFolderAndSelectItems(item, 0, nullptr, 0));
+            ILFree(item);
+        }
+        if (!shown)
+            ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        if (SUCCEEDED(com))
+            CoUninitialize();
+    }).detach();
+    return true;
 }
 #endif
 
@@ -849,7 +898,18 @@ bool Engine::openFolder(const QString &path) const
     const QFileInfo entry(path);
     if (!entry.isAbsolute())
         return false;
-    return openPath(entry.isDir() ? entry.absoluteFilePath() : entry.absolutePath());
+    if (entry.isDir())
+        return openPath(entry.absoluteFilePath());
+    // A file is shown selected in its folder, as "Open file location" does.
+#ifdef Q_OS_WIN
+    if (entry.isFile() && revealInFolder(entry))
+        return true;
+#elif defined(Q_OS_MACOS)
+    if (entry.isFile() && QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-R"), entry.absoluteFilePath()}))
+        return true;
+#endif
+    // Linux file managers have no shared way to be told which file to select: the folder opens.
+    return openPath(entry.absolutePath());
 }
 
 void Engine::notifyUpdate(const QString &version)

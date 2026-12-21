@@ -51,6 +51,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 mod appearance;
+mod downloads;
 
 #[cfg(windows)]
 mod win32;
@@ -72,6 +73,8 @@ const CHROME_EXTERNAL_KEY: &str = r"Software\Google\Chrome\Extensions";
 #[derive(Debug, Default, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 struct Message {
+    /// The popup's list of the running app's downloads, or one of its controls. Auralis only.
+    browser_downloads: Option<mdm_ipc::browser_downloads::Request>,
     /// Only asking for the capture rules (the file types to offer). `hello` (the extension
     /// installed, or the browser started) asks the same and tells the app it is there.
     rules: bool,
@@ -256,6 +259,8 @@ struct Notice {
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Reply {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    browser_downloads: Option<mdm_ipc::browser_downloads::Response>,
     ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
@@ -1173,6 +1178,18 @@ fn exe_dir() -> Result<PathBuf, String> {
 }
 
 fn serve() -> io::Result<()> {
+    // This host also serves the legacy extensions: only Auralis's own may read the download list.
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let allow_downloads = match args.first().map(String::as_str) {
+        Some(origin) if origin.starts_with("chrome-extension://") => {
+            mdm_ipc::extension::is_auralis_chromium_id(
+                origin.trim_start_matches("chrome-extension://").trim_end_matches('/'),
+            )
+        }
+        #[cfg(target_os = "macos")]
+        Some("--safari") => true,
+        _ => args.get(1).is_some_and(|id| id == AURALIS_FIREFOX_ID),
+    };
     let mut stdin = io::stdin().lock();
     let mut stdout = io::stdout().lock();
     let caller = std::env::args().find_map(|arg| {
@@ -1199,6 +1216,16 @@ fn serve() -> io::Result<()> {
             }
         };
         let reply = match serde_json::from_slice::<Message>(&raw) {
+            Ok(Message {
+                browser_downloads: Some(request),
+                ..
+            }) => match downloads::ask(allow_downloads, request, mdm_ipc::request_checked) {
+                Ok(response) => Reply {
+                    browser_downloads: Some(response),
+                    ..Reply::done()
+                },
+                Err(why) => Reply::failed(why, "Local download request unavailable"),
+            },
             Ok(message) if message.appearance => {
                 let appearance = mdm_ipc::data_dir().and_then(|profile| appearance::load(&profile));
                 Reply {

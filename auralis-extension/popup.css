@@ -109,6 +109,57 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .panel-card, .send, .media, .theme-control { margin-block-start: 9px; }
 .panel-card h2, .send h2, .media h2 { margin: 0 0 6px; font-size: 12px; font-weight: 650; }
 .panel-card .switch { margin: 3px 0; }
+/* The Downloads list (downloads.js): a fold that reads the app only while it is open. */
+.transfers summary { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 650; cursor: pointer; list-style: none; }
+.transfers summary::-webkit-details-marker { display: none; }
+.transfers summary::before {
+  content: ""; flex: none; width: 6px; height: 6px; margin-inline: 1px 2px;
+  border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s;
+}
+:root[dir="rtl"] .transfers summary::before { transform: rotate(135deg); }
+.transfers[open] summary::before { transform: rotate(45deg); }
+.transfers[open] summary { margin-bottom: 8px; }
+#transfer-count {
+  margin-inline-start: auto; min-width: 20px; padding: 0 6px; border-radius: 9px; text-align: center;
+  font-size: 11px; font-variant-numeric: tabular-nums; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+#transfer-count:empty { display: none; }
+.transfers-head { display: flex; align-items: center; gap: 6px; }
+.transfers button { flex: none; padding: 3px 9px; font-size: 12px; }
+.tabs { display: flex; flex: 1; min-width: 0; border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
+.tabs button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 650; }
+#transfer-list {
+  max-height: 236px; overflow-y: auto; margin: 6px 0 0; padding: 0 2px; list-style: none;
+  scrollbar-width: thin; scrollbar-color: var(--edge) transparent;
+}
+#transfer-list.stale { opacity: .62; }
+#transfer-list li { padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--edge) 42%, transparent); }
+#transfer-list li:first-child { border-top: 0; }
+#transfer-list bdi { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+#transfer-list progress {
+  display: block; width: 100%; height: 6px; margin: 5px 0; border: 0; border-radius: 3px; overflow: hidden;
+  appearance: none; accent-color: var(--accent); background: color-mix(in srgb, var(--edge) 38%, transparent);
+}
+#transfer-list progress::-webkit-progress-bar { background: transparent; }
+#transfer-list progress::-webkit-progress-value {
+  border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 62%, var(--text)), var(--accent));
+}
+#transfer-list progress::-moz-progress-bar { border-radius: 3px; background: var(--accent); }
+.transfer-info { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.transfer-info > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.transfer-info .failed { color: var(--bad); }
+.transfer-buttons { display: flex; flex: none; gap: 4px; }
+.transfers button.danger, #transfer-confirm button.danger { color: var(--bad); }
+.transfers button.danger:hover:not(:disabled) { border-color: var(--bad); background: color-mix(in srgb, var(--field), var(--bad) 14%); }
+#transfer-state.bad { color: var(--warn); }
+#transfer-confirm { width: 292px; color: var(--text); background: var(--field); border: 1px solid var(--edge); border-radius: var(--radius); }
+#transfer-confirm::backdrop { background: rgb(0 0 0 / 55%); }
+#transfer-confirm h2 { margin: 0 0 6px; font-size: 13px; }
+#transfer-confirm .actions button { flex: 1 1 0; padding: 6px 10px; font-size: 13px; }
+#transfer-filename { display: block; overflow-wrap: anywhere; font-weight: 600; }
+#transfer-warning { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
 .media ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .media li { display: flex; align-items: center; gap: 7px; padding: 6px 0; border-bottom: 1px solid var(--edge); }
 .media li:last-child { border-bottom: 0; }

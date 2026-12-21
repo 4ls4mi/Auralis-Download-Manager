@@ -936,7 +936,8 @@ GridLayout {
                 columns: !root.sideTabs || parent.width >= 320 ? 2 : 1
                 IndicatorChoice {
                     label: qsTr("Graph style")
-                    model: [{label: qsTr("Area"), value: "area"}, {label: qsTr("Line"), value: "line"}, {label: qsTr("Bars"), value: "bars"}]
+                    model: [{label: qsTr("Area"), value: "area"}, {label: qsTr("Line"), value: "line"}, {label: qsTr("Bars"), value: "bars"},
+                        {label: qsTr("Mirror wave"), value: "wave"}, {label: qsTr("Beads"), value: "beads"}]
                     selection: WindowAppearance.graphShape
                     onChosen: value => WindowAppearance.set("graphShape", value)
                 }
@@ -961,7 +962,7 @@ GridLayout {
             }
             TransferGraph {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 68
+                Layout.preferredHeight: 84
                 samples: [2, 3, 6, 6, 4, 8, 12, 9, 13, 12, 14, 13, 11, 14, 17, 16]
                 graphShape: WindowAppearance.graphShape
                 animationStyle: WindowAppearance.graphAnimation

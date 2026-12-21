@@ -144,7 +144,7 @@ jobs:
       - name: Package the browser extensions
         shell: pwsh
         run: |
-          node --test .github/scripts/test_auralis_extension_boundary.mjs .github/scripts/test_auralis_material_rendering.mjs
+          node --test .github/scripts/test_auralis_extension_boundary.mjs .github/scripts/test_auralis_extension_downloads.mjs .github/scripts/test_auralis_material_rendering.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Extension or material renderer regression tests failed.' }
           ./qt-ui/packaging/pack-extensions.ps1
 

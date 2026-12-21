@@ -3421,15 +3421,21 @@ impl App {
         Ok(serde_json::json!({"verified_bytes":verified,"path":staged.to_string_lossy()}))
     }
 
+    fn check_found_damage(&self, id: u64) -> bool {
+        self.glass_recovery_checks.get(&id).is_some_and(|slot| {
+            slot.lock().ok().and_then(|result| result.as_ref().and_then(|r| r.as_ref().ok())
+                .and_then(|report| report.get("damaged_ranges"))
+                .and_then(serde_json::Value::as_array)
+                .map(|ranges| !ranges.is_empty())).unwrap_or(false)
+        })
+    }
+
     fn start(&mut self, id: u64, show: bool) {
         if self.repair_check_running(id) {
             self.notice = Some(("Saved-data repair", "Wait for the repair check to finish before resuming.".to_owned()));
             return;
         }
-        let damaged = self.glass_recovery_checks.get(&id).is_some_and(|slot| {
-            slot.lock().ok().and_then(|result| result.as_ref().and_then(|r| r.as_ref().ok()).and_then(|report| report.get("damaged_ranges")).and_then(serde_json::Value::as_array).map(|ranges| !ranges.is_empty())).unwrap_or(false)
-        });
-        if damaged || self.items.iter().any(|item| item.id == id && item.recovery_damaged) {
+        if self.check_found_damage(id) || self.items.iter().any(|item| item.id == id && item.recovery_damaged) {
             self.notice = Some(("Saved-data check", "Saved data changed. Resume is blocked to protect the file; redownload it or wait for a repair option.".to_owned()));
             return;
         }
@@ -6140,6 +6146,67 @@ impl App {
         self.dirty = true;
     }
 
+    /// The browser popup's download list and its controls (`ipc::browser_downloads`): local
+    /// only, never private downloads, and every action checked again here.
+    fn browser_downloads(&mut self, request: &ipc::browser_downloads::Request) -> String {
+        use ipc::browser_downloads::{Decision, Item, Response, decide};
+        // Running transfers first, then the newest entries. The popup is bounded.
+        let all = &self.items;
+        let items = [true, false].into_iter().flat_map(move |running| {
+            all.iter().rev().filter(move |i| i.live.is_some() == running)
+        }).map(|i| {
+            let checking = self.repair_check_running(i.id) || self.recovery_check_running(i.id);
+            // Torrent removal forgets metadata, a debrid account can release a remote link, and
+            // a video, gallery or recovered file has more than one file: those stay in the app's
+            // own list. Debrid is on by default, so only a signed-in account counts.
+            let debrid = self.settings.debrid_on && !self.settings.debrid_accounts.is_empty();
+            let plain = i.live.is_none() && i.torrent.is_none() && i.remote.is_none()
+                && i.direct_recovery.is_none() && i.video.is_none() && i.gallery.is_none()
+                && (!debrid || i.direct) && !checking;
+            Item {
+                id: i.id,
+                file: &i.file_name,
+                status: match i.status {
+                    Status::Downloading => "Downloading",
+                    Status::Queued => "Queued",
+                    Status::Stopped => "Stopped",
+                    Status::Error => "Error",
+                    Status::Complete => "Complete",
+                },
+                private: i.context.private,
+                running: i.live.is_some(),
+                startable: i.can_start() && !i.recovery_damaged && !checking
+                    && !self.check_found_damage(i.id)
+                    && !(i.resumable == Some(false) && i.downloaded > 0),
+                removable: plain && i.status == Status::Complete,
+                // The app's Delete with files: the finished file, or the partial data and its
+                // resume state, so nothing is left behind on the disk.
+                deletable: plain,
+                downloaded: i.downloaded,
+                size: i.size,
+            }
+        });
+        let reply = match decide(request, items) {
+            Decision::Respond(reply) => reply,
+            decision @ (Decision::RemoveFromList(id) | Decision::Delete(id)) => {
+                // Never consult delete_files_too: the popup asked which one, and confirmed it.
+                self.remove_download(id, matches!(decision, Decision::Delete(_)));
+                if self.items.iter().any(|i| i.id == id) {
+                    Response::Stale {}
+                } else {
+                    Response::Accepted {}
+                }
+            }
+            // Use the app's existing stop-by-hand and start logic. An accepted request
+            // can still be queued, so the popup always reads the resulting state.
+            Decision::Act(action, id) => match self.act(action, &[id], true) {
+                Ok(done) if done.done == [id] => Response::Accepted {},
+                _ => Response::Stale {},
+            },
+        };
+        ipc::api::line(&reply)
+    }
+
     /// The automation API's answer (a JSON line, shaped by `ipc::api`): `api` turns it on or
     /// off; `query: "list"` gives every download and the total speed, `action` acts on
     /// downloads ([`App::act`]) — only while it is on.
@@ -6205,6 +6272,13 @@ impl App {
                 error: "the automation API is off (misterdownloadmanager-cli api on)".into(),
                 code: Some(ipc::api::API_OFF.into()),
             });
+        }
+        // The browser popup's list, behind the backup, remote and automation gates above.
+        if !cmd.remote && cmd.query.as_deref() == Some(ipc::browser_downloads::QUERY)
+            && let Some(request) = &cmd.browser_downloads
+            && request.valid()
+        {
+            return self.browser_downloads(request);
         }
         // The Tauri shell uses a strict, local-only extension to the existing
         // automation API. Never expose configuration or backend identity to
@@ -13596,6 +13670,77 @@ mod app_surface_tests {
             loaded,
             crate::Start::Shown,
         ))
+    }
+
+    #[test]
+    fn browser_list_removes_or_deletes_only_what_it_was_asked() {
+        use ipc::browser_downloads::{Action, QUERY, Request, Response};
+        let mut app = app();
+        app.settings.automation_api = true;
+        app.settings.delete_files_too = true;
+        let dir = tempfile::tempdir().unwrap();
+        let finished = dir.path().join("finished.mp3");
+        std::fs::write(&finished, b"fixture").unwrap();
+        app.items[1].dest = finished.clone();
+        app.items[1].direct = true;
+        app.items[0].direct = true;
+        let mut cmd = ipc::Command {
+            query: Some(QUERY.into()),
+            browser_downloads: Some(Request::Completed {}),
+            ..Default::default()
+        };
+        let Response::List { rows, .. } = serde_json::from_str(&app.answer(&cmd)).unwrap()
+            else { panic!("completed list") };
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "2");
+        assert!(rows[0].delete);
+        // Off the list: the file stays, whatever "delete the files too" says.
+        for id in ["1", "2", "2"] {
+            cmd.browser_downloads = Some(Request::Control {
+                id: id.into(), action: Action::RemoveFromList,
+            });
+            let expected = id == "2" && app.items.iter().any(|i| i.id == 2);
+            let reply: Response = serde_json::from_str(&app.answer(&cmd)).unwrap();
+            assert_eq!(matches!(reply, Response::Accepted {}), expected);
+            assert_eq!(std::fs::read(&finished).unwrap(), b"fixture");
+        }
+        assert!(app.items.iter().any(|i| i.id == 1));
+        assert!(!app.items.iter().any(|i| i.id == 2));
+        // Delete: the unfinished entry's partial data and resume state leave with it.
+        let unfinished = dir.path().join("unfinished.mp3");
+        let part = mdm_engine::naming::part_path(&unfinished);
+        let state = state_path(&unfinished);
+        std::fs::write(&part, b"part").unwrap();
+        std::fs::write(&state, b"{}").unwrap();
+        app.items[0].dest = unfinished;
+        app.items[0].status = Status::Stopped;
+        cmd.browser_downloads = Some(Request::Control { id: "1".into(), action: Action::Delete });
+        let reply: Response = serde_json::from_str(&app.answer(&cmd)).unwrap();
+        assert!(matches!(reply, Response::Accepted {}));
+        assert!(!app.items.iter().any(|i| i.id == 1));
+        assert!(!part.exists() && !state.exists());
+    }
+
+    #[test]
+    fn browser_resume_respects_saved_data_checks() {
+        use ipc::browser_downloads::{Action, Request, Response};
+        let mut app = app();
+        let resume = Request::Control { id: "1".into(), action: Action::Resume };
+        app.items[0].direct = true;
+        let mut report_running = true;
+        for report in [None, Some(Ok(serde_json::json!({"damaged_ranges": [[0, 8]]})))] {
+            app.glass_recovery_checks.insert(1, std::sync::Arc::new(std::sync::Mutex::new(report)));
+            let reply: Response = serde_json::from_str(&app.browser_downloads(&resume)).unwrap();
+            assert!(matches!(reply, Response::Stale {}), "blocked resume was acknowledged");
+            let Response::List { rows, .. } = serde_json::from_str(
+                &app.browser_downloads(&Request::List {})
+            ).unwrap() else { panic!("current list") };
+            let row = rows.iter().find(|row| row.id == "1").unwrap();
+            assert!(row.action.is_none());
+            // While a check reads the saved data, it cannot be deleted under it either.
+            if report_running { assert!(!row.delete); }
+            report_running = false;
+        }
     }
 
     #[test]

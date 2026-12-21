@@ -14,6 +14,28 @@
     <span id="status-text"></span>
   </section>
   <a id="fix" class="link" hidden data-i18n="popup_fix" target="_blank" rel="noopener"></a>
+  <details id="transfers" class="panel-card transfers">
+    <summary><span data-i18n="downloads_title"></span><span id="transfer-count"></span></summary>
+    <div class="transfers-head">
+      <div class="tabs" role="group" data-i18n-label="downloads_title">
+        <button id="transfer-active" type="button" aria-pressed="true" data-i18n="downloads_active"></button>
+        <button id="transfer-done" type="button" aria-pressed="false" data-i18n="downloads_completed"></button>
+      </div>
+      <button id="transfer-refresh" type="button" data-i18n="downloads_refresh"></button>
+    </div>
+    <p id="transfer-state" class="note" role="status" hidden></p>
+    <ul id="transfer-list" hidden></ul>
+    <p id="transfer-note" class="note" hidden></p>
+    <dialog id="transfer-confirm" aria-labelledby="transfer-question" aria-describedby="transfer-warning">
+      <h2 id="transfer-question"></h2>
+      <bdi id="transfer-filename"></bdi>
+      <p id="transfer-warning"></p>
+      <div class="actions">
+        <button id="transfer-keep" type="button" autofocus data-i18n="downloads_keep"></button>
+        <button id="transfer-go" type="button"></button>
+      </div>
+    </dialog>
+  </details>
   <p id="declined" class="declined" hidden><span id="declined-what"></span><span id="declined-why"></span></p>
   <label class="switch">
     <input id="take" type="checkbox">
@@ -81,5 +103,6 @@
   <script src="appearance-profile.js"></script>
   <script src="appearance.js"></script>
   <script src="popup.js"></script>
+  <script src="downloads.js"></script>
 </body>
 </html>

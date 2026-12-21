@@ -35,6 +35,8 @@ AuralisWindow {
         || colors.roleFaces?.card || colors.background
     readonly property bool railTabs: !compactView && sideTabs && !compactWidth && height >= 420
     readonly property bool useFooterActions: !classicFullView && (acrylicMode || compactView || compactHeight)
+    // Short windows drop the optional details, so the speed graph stays in view with the progress bar.
+    readonly property bool condensedDetails: compactView || (!classicFullView && compactHeight)
     readonly property color detailDivider: colors.surfaceLine || colors.divider
     readonly property color summaryInk: sideTabs && colors.summaryInk ? colors.summaryInk : colors.text
     readonly property int recoveryTab: 3
@@ -1102,7 +1104,7 @@ AuralisWindow {
                         }
                         Label {
                             id: transferSource
-                            visible: !root.compactView
+                            visible: !root.condensedDetails
                             Layout.fillWidth: true
                             text: root.item ? root.item.url : ""
                             textFormat: Text.PlainText
@@ -1112,7 +1114,7 @@ AuralisWindow {
                         GridLayout {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            columns: !root.classicFullView && width >= (root.compactView ? 300 : 432) ? 2 : 1
+                            columns: !root.classicFullView && width >= (root.compactView || root.compactWidth ? 300 : 432) ? 2 : 1
                             rowSpacing: root.classicFullView ? 0 : root.compactView ? 2 : root.compactWidth || root.compactHeight ? 4 : 6
                             columnSpacing: root.compactView ? 6 : root.compactWidth ? 9 : 14
                             Repeater {
@@ -1149,7 +1151,7 @@ AuralisWindow {
                                             {label: qsTr("File size"), value: Transfer.bytes(d.size)},
                                             {label: cells[2].label, value: amount}, cells[3], cells[4], cells[5], cells[6]]
                                     }
-                                    return root.compactView ? cells.filter(cell => !cell.optional) : cells
+                                    return root.condensedDetails ? cells.filter(cell => !cell.optional) : cells
                                 }
                                 model: cells.length
                                 delegate: RowLayout {
@@ -1161,7 +1163,7 @@ AuralisWindow {
                                     spacing: root.compactView ? 4 : 7
                                     Label {
                                         Layout.minimumWidth: 0
-                                        Layout.preferredWidth: root.classicFullView ? 102 : root.compactView ? 82 : root.compactWidth ? 106 : 115
+                                        Layout.preferredWidth: root.classicFullView ? 102 : root.compactView ? 82 : root.compactWidth ? 92 : 115
                                         text: measurement.cell.label
                                         color: root.classicFullView ? root.colors.text : root.colors.muted
                                         wrapMode: Text.Wrap
@@ -1192,7 +1194,7 @@ AuralisWindow {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.max(0, progressLine.width - progressPercent.width - progressPercent.anchors.leftMargin)
-                                baseHeight: root.classicFullView ? 18 : root.compactView ? 18 : 26
+                                baseHeight: root.classicFullView || root.compactView ? 18 : root.compactHeight ? 22 : 26
                                 height: implicitHeight
                                 value: Transfer.fraction(root.item)
                                 transferState: String(root.item?.status || "")
@@ -1267,8 +1269,14 @@ AuralisWindow {
 
                 GridLayout {
                     id: transferOverview
+                    // One column puts the graph first, right under the progress bar; the connections follow it.
+                    readonly property bool stacked: columns === 1
+                    // The room under the status card and the inline buttons. The cards fill it rather than run past it.
+                    readonly property real roomLeft: Math.floor(view.availableHeight - downloadStatusCard.height - sections.spacing
+                        - (inlineActions.visible ? inlineActions.height + sections.spacing : 0))
                     readonly property real cardHeight: root.classicFullView ? 0
-                        : Math.min(300, Math.max(160, view.availableHeight - downloadStatusCard.height - sections.spacing))
+                        : Math.min(300, Math.max(root.compactView ? 58 : 86, stacked
+                            ? roomLeft - rowSpacing - (connectionPane.visible ? connectionPane.implicitHeight : 0) : roomLeft))
                     objectName: "transferOverview"
                     // Keep the chart and vessel coordinates aligned with the physical pipe gutter.
                     LayoutMirroring.enabled: false
@@ -1284,10 +1292,14 @@ AuralisWindow {
                         id: connectionPane
                         objectName: "downloadConnectionPane"
                         visible: true
+                        Layout.row: transferOverview.stacked ? 1 : 0
+                        Layout.column: 0
                         Layout.fillWidth: true
+                        Layout.fillHeight: !transferOverview.stacked
                         Layout.minimumWidth: 0
                         Layout.preferredWidth: root.compactView ? 1 : root.transferLayout === "violetRail" ? 315 : 355
-                        Layout.preferredHeight: Math.max(implicitHeight, transferOverview.cardHeight)
+                        Layout.preferredHeight: transferOverview.stacked ? implicitHeight
+                            : Math.max(implicitHeight, transferOverview.cardHeight)
                         Layout.alignment: Qt.AlignTop
                         padding: root.classicFullView ? 0 : root.compactView ? 5 : root.compactWidth || root.compactHeight ? 8 : 11
                         leftPadding: root.displayConnectionFlow ? root.pipeInset : padding
@@ -1515,13 +1527,20 @@ AuralisWindow {
                         }
                     }
                     Pane {
+                        id: speedPane
+                        objectName: "downloadSpeedPane"
                         visible: !root.classicFullView
+                        Layout.row: 0
+                        Layout.column: transferOverview.stacked ? 0 : 1
                         Layout.fillWidth: true
+                        Layout.fillHeight: !transferOverview.stacked
                         Layout.minimumWidth: 0
                         Layout.preferredWidth: root.compactView ? 1 : root.transferLayout === "violetRail" ? 380 : 325
                         Layout.preferredHeight: Math.max(implicitHeight, transferOverview.cardHeight)
                         Layout.alignment: Qt.AlignTop
                         padding: root.compactView ? 5 : root.compactWidth || root.compactHeight ? 8 : 11
+                        // Stacked above the connections, the card leaves the pipe lane free for the trunk.
+                        leftPadding: transferOverview.stacked && root.displayConnectionFlow ? root.pipeInset : padding
                         background: GlassSurface {
                             material: root.material
                             role: "card"
@@ -1548,12 +1567,12 @@ AuralisWindow {
                             TransferGraph {
                                 objectName: "downloadSpeedGraph"
                                 Layout.fillHeight: true
-                                Layout.minimumHeight: root.compactView ? 44 : 70
+                                Layout.minimumHeight: root.compactView ? 30 : root.compactHeight ? 44 : 56
                                 Layout.maximumHeight: 250
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
-                                Layout.preferredHeight: root.compactView ? 44 : root.compactWidth || root.compactHeight ? 70
-                                    : root.transferLayout === "fogSlate" ? 88 : 104
+                                // The card's height comes from the room it is given; the graph fills what is left.
+                                Layout.preferredHeight: Layout.minimumHeight
                                 compactStyle: root.compactView
                                 samples: root.speedSamples
                                 paintingPaused: root.interactiveFrame
@@ -1818,7 +1837,7 @@ AuralisWindow {
                 width: root.pipeInset - 2
                 visible: root.displayFlow && !root.acrylicMode
                 mainTrunk: true
-                sourceItem: root.compactView ? transferName : transferSource
+                sourceItem: transferSource.visible ? transferSource : transferName
                 progressItem: downloadProgress
                 connectionCard: connectionPane
                 gridItem: waterGrid
