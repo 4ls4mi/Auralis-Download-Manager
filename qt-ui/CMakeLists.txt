@@ -21,6 +21,8 @@ qt_add_executable(auralis-download-manager WIN32 MACOSX_BUNDLE
     src/Engine.h
     src/FrameResize.cpp
     src/FrameResize.h
+    src/InputActivity.cpp
+    src/InputActivity.h
     src/LocalFiles.cpp
     src/LocalFiles.h
     src/Smoke.cpp

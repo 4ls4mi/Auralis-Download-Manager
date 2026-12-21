@@ -111,13 +111,24 @@ QtObject {
     property string graphPalette: "material"
     property int visibleButtonLights: 0
     property real buttonLightPhase: 0
+    // Button glints and icon lifts play while someone uses Auralis and rest a few seconds after
+    // the last input. Any running animation redraws the whole window every frame.
+    readonly property bool decorativeMotion: !reducedMotion
+        && (typeof inputActivity === "undefined" || !inputActivity || inputActivity.recent)
 
     property Timer buttonLightClock: Timer {
+        property double lastTick: 0
         interval: 40
         repeat: true
-        triggeredOnStart: true
-        running: theme.visibleButtonLights > 0 && !theme.reducedMotion
-        onTriggered: theme.buttonLightPhase = (Date.now() % 5200) / 5200 * Math.PI * 2
+        running: theme.visibleButtonLights > 0 && theme.decorativeMotion
+        onRunningChanged: lastTick = Date.now()
+        // Move on from where the glint rested, so it never jumps when motion resumes.
+        onTriggered: {
+            const now = Date.now()
+            theme.buttonLightPhase = (theme.buttonLightPhase
+                + Math.min(now - lastTick, 100) / 5200 * Math.PI * 2) % (Math.PI * 2)
+            lastTick = now
+        }
     }
 
     readonly property var buttonFinishes: ({
