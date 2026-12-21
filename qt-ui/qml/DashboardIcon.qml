@@ -21,7 +21,7 @@ Item {
     readonly property color highlight: MaterialTheme.mix(ink, "#ffffff", .30, 1)
     readonly property bool moveGlyph: relief && enabled && visible && glyph.length > 0
         && Boolean(Window.window?.visible) && Window.window.visibility !== Window.Minimized
-        && !MaterialTheme.reducedMotion
+        && MaterialTheme.decorativeMotion
     readonly property int halfCycle: 920 + (symbol.length % 6) * 90
 
     readonly property var paths: ({
@@ -105,7 +105,8 @@ Item {
         SequentialAnimation on y {
             running: icon.moveGlyph
             loops: Animation.Infinite
-            onRunningChanged: if (!running) glyphFace.y = 0
+            // A resting icon finishes its lift and settles at 0 instead of dropping.
+            alwaysRunToEnd: true
 
             NumberAnimation {
                 from: 0

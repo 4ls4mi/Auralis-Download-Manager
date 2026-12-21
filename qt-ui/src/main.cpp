@@ -1,5 +1,6 @@
 #include "DesktopGlass.h"
 #include "Engine.h"
+#include "InputActivity.h"
 #include "Smoke.h"
 #include "Typography.h"
 
@@ -646,6 +647,8 @@ int runDesktop(QApplication &app, int activeInterfaceScale, bool startHidden, bo
     std::optional<Typography> typographyLifetime;
     std::optional<Engine> engineLifetime;
     DesktopGlass desktopGlass;
+    // Button glints and icon lifts rest six seconds after the last input (MaterialTheme).
+    InputActivity inputActivity(std::chrono::seconds(6));
     QQmlApplicationEngine qml;
     qml.addImageProvider(QStringLiteral("auralis-desktop"), new DesktopGlassImageProvider(&desktopGlass));
     Engine &engine = engineLifetime.emplace(&qml, startHidden, smoke);
@@ -740,6 +743,7 @@ int runDesktop(QApplication &app, int activeInterfaceScale, bool startHidden, bo
     qml.rootContext()->setContextProperty(QStringLiteral("engine"), &engine);
     qml.rootContext()->setContextProperty(QStringLiteral("typography"), &typography);
     qml.rootContext()->setContextProperty(QStringLiteral("desktopPicture"), &desktopGlass);
+    qml.rootContext()->setContextProperty(QStringLiteral("inputActivity"), &inputActivity);
     if (smoke) qInfo("Smoke: loading the Qt interface.");
     qml.loadFromModule(QStringLiteral("Auralis"), QStringLiteral("Main"));
     if (qml.rootObjects().isEmpty())
