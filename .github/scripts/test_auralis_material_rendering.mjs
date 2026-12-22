@@ -143,8 +143,8 @@ test("each layout has three own motions and a static option; old settings migrat
       assert.ok(choices.some(option=>option.value===styles.normalize(layout,legacy)));
     assert.equal(styles.normalize(layout,"none"),"none");
   }
-  assert.equal(styles.layouts().length,11);
-  assert.equal(seen.size,33);
+  assert.equal(styles.layouts().length,15);
+  assert.equal(seen.size,45);
   assert.equal(styles.layout("liquid-capsule"),"classic");
   assert.deepEqual(JSON.parse(JSON.stringify(styles.remembered({"elastic-gel":"gel-spring",invalid:"bad"}))),{"elastic-gel":"gel-spring"});
 });
