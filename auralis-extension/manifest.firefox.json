@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_name__",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "__MSG_description__",
   "homepage_url": "https://github.com/4ls4mi/misterdownloadmanager",
   "browser_specific_settings": {
@@ -57,6 +57,7 @@
       ],
       "js": [
         "appearance-profile.js",
+        "glass-motion.js",
         "companion-appearance.js",
         "video.js"
       ],
@@ -79,6 +80,7 @@
       ],
       "js": [
         "appearance-profile.js",
+        "glass-motion.js",
         "companion-appearance.js",
         "thumbnail.js"
       ],

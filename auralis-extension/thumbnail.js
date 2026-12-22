@@ -108,6 +108,8 @@
   background: var(--ac-chip, #1b1d26b0);
   box-shadow: var(--ac-rim, inset 0 0 0 1px #ffffff2b), 0 3px 10px #0006;
   backdrop-filter: var(--ac-chip-blur, blur(10px));
+  position: relative;
+  isolation: isolate;
   cursor: pointer;
   transition: background-color .2s ease-out, transform .16s ease-out;
 }
@@ -119,11 +121,7 @@
   background: var(--ac-panel, #102036);
   border: 1px solid var(--ac-border-soft, #57748f55);
   padding: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ac-accent, #8deaff) transparent;
 }
-.menu::-webkit-scrollbar { width: 5px; height: 5px; }
-.menu::-webkit-scrollbar-thumb { background: var(--ac-accent, #8deaff); border-radius: 8px; }
 .menu [hidden], .menu[hidden] { display: none; }
 .menu > div > div:first-child { padding: 4px; }
 .menu label, .menu .cookie-row {
@@ -199,6 +197,11 @@
   background: var(--ac-pane, #7d84984d);
   box-shadow: var(--ac-rim, inset 0 0 0 1px #ffffff2b);
 }
+.control[data-lens] { background: transparent; backdrop-filter: none; box-shadow: 0 3px 10px #0006; }
+.control[data-lens]:is(:hover, [aria-expanded="true"]) { background: var(--ac-hover); }
+.menu { isolation: isolate; }
+.menu :is(section, .quality-tabs, .cookie-list, .subtitle-list) { position: relative; isolation: isolate; }
+.menu[data-glide] :is(.quality, .quality-tabs button, .subtitle-list button, .cookie-list button):is(:hover, [aria-pressed], [aria-selected]):not(:active) { background: transparent; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .control, .menu button { transition: none; } .control:active { transform: none; } }
 </style><button type="button" class="control" aria-label="Auralis video qualities" aria-expanded="false"><img alt=""><span>⌄</span></button><div class="menu" hidden></div>`;
       root.querySelector('img').src='data:image/png;base64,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';
@@ -229,6 +232,7 @@
   box-shadow: 0 18px 42px #0008;
   backdrop-filter: var(--ac-blur, blur(16px));
 }
+.menu[data-lens] { background: transparent; backdrop-filter: none; border-color: transparent; }
 .dragbar {
   display: flex;
   align-items: center;
@@ -244,7 +248,13 @@
       panelRoot.append(portalStyle, menu);
       const unstyleBadge = theme?.attach(root);
       const unstylePane = theme?.attach(panelRoot);
-      const unstyle = () => { unstyleBadge?.(); unstylePane?.(); };
+      const unlensBadge = theme?.pane(root, button, { inside: true, band: 9, frost: 4.5 });
+      const unlensPane = theme?.pane(panelRoot, menu, {});
+      const unglide = globalThis.__auralisGlass?.glide(menu, {
+        items: 'button', hosts: '.quality-tabs, .subtitle-list, .cookie-list, section',
+        groups: ['.quality-tabs', '.subtitle-list', '.cookie-list'].map(host => ({ host, chosen: ':is([aria-selected="true"], [aria-pressed="true"])' })),
+      });
+      const unstyle = () => { unstyleBadge?.(); unstylePane?.(); unlensBadge?.(); unlensPane?.(); unglide?.(); };
       const positionMenu=()=>{
         if(menu.hidden)return;
         const r=button.getBoundingClientRect(),pad=8,w=menu.getBoundingClientRect().width,h=menu.getBoundingClientRect().height;

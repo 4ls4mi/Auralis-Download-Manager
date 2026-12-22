@@ -41,6 +41,7 @@
       ],
       "js": [
         "appearance-profile.js",
+        "glass-motion.js",
         "companion-appearance.js",
         "video.js"
       ],
@@ -63,6 +64,7 @@
       ],
       "js": [
         "appearance-profile.js",
+        "glass-motion.js",
         "companion-appearance.js",
         "thumbnail.js"
       ],

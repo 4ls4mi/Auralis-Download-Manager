@@ -1092,15 +1092,13 @@ button:focus-visible { outline: none; }
 .menu > *{flex-shrink:0;min-width:0}
 .menu .mh > div{flex:1;min-width:0;overflow:hidden}
 .menu .mh .t,.menu .mh .s{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu .rows{flex:1 1 auto;min-height:32px;max-height:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--go) transparent}
-.menu .rows::-webkit-scrollbar,.menu .subtitle-list::-webkit-scrollbar{width:4px;height:4px}
-.menu .rows::-webkit-scrollbar-thumb,.menu .subtitle-list::-webkit-scrollbar-thumb{background:var(--go);border-radius:8px}
+.menu .rows{flex:1 1 auto;min-height:32px;max-height:none;overflow-y:auto;overflow-x:hidden}
 .menu .rows button,.menu .subtitle-list button{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu .subtitle-controls{display:grid;gap:5px;padding:5px 3px;border-bottom:1px solid var(--bd);font-size:11px}
 .menu .subtitle-heading{display:flex;align-items:flex-start;gap:7px;min-width:0}.menu .subtitle-heading>span{flex:none;padding-top:6px}
 .menu .subtitle-combo{flex:1;min-width:0}.menu .subtitle-combo .subtitle-trigger{height:26px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 7px;border:0;border-radius:7px;background:var(--pane);box-shadow:var(--rim);color:var(--tx);font-size:11px}
 .menu .subtitle-trigger .subtitle-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu .subtitle-trigger .subtitle-chevron{color:var(--accent);flex:none}
-.menu .subtitle-list{max-height:112px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:3px 0 0;padding:3px;border:1px solid var(--ac-border-soft,var(--bd));border-radius:8px;background:var(--ac-group,var(--bg2));scrollbar-width:thin;scrollbar-color:var(--go) transparent}
+.menu .subtitle-list{max-height:112px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:3px 0 0;padding:3px;border:1px solid var(--ac-border-soft,var(--bd));border-radius:8px;background:var(--ac-group,var(--bg2))}
 .menu .subtitle-list[hidden]{display:none}.menu .subtitle-list button{height:25px;min-height:25px;display:block;padding:4px 7px;text-align:left;color:var(--tx);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px}
 .menu .subtitle-list button[aria-selected="true"]{background:var(--ac-selected,var(--hov));box-shadow:var(--rim)}.menu .subtitle-list button:focus-visible,.menu .subtitle-trigger:focus-visible{outline:2px solid var(--go);outline-offset:-2px}
 .menu .subtitle-modes{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.menu .subtitle-modes label{display:flex;align-items:center;gap:3px}.menu input[type="radio"]{accent-color:var(--go)}.menu .subtitle-modes small{flex-basis:100%;color:var(--tx2)}
@@ -1114,6 +1112,11 @@ button:focus-visible { outline: none; }
 .menu .cookie-controls select{max-width:135px}
 .menu [data-act="hide"],.menu [data-act="never"],.menu [data-act="settings"]{height:25px;font-size:11px}
 .cookie-controls {padding:6px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}.cookie-controls button {width:auto;height:auto;background:var(--pane);box-shadow:var(--rim);color:var(--tx);font-weight:600;padding:5px 7px}.cookie-controls .cookie-fetch:hover{background:var(--hov)}.cookie-controls input {max-width:150px}.cookie-controls select,.cookie-controls input,.rows select {background:var(--pane);box-shadow:var(--rim);color:var(--tx);border:0;border-radius:6px;padding:4px 6px}.menu option{background:var(--bg2);color:var(--tx)}
+.pill, .menu { isolation: isolate; }
+.pill[data-lens] { background: transparent; backdrop-filter: none; box-shadow: 0 3px 10px #0006; }
+.menu[data-lens] { background: transparent; backdrop-filter: none; border-color: transparent; }
+.menu .rows, .menu .quality-tabs, .menu .subtitle-list { position: relative; isolation: isolate; }
+.menu[data-glide] :is(.rows button, .quality-tabs button, .subtitle-list button, [data-act]):not(.subtitle-trigger):not(:active) { background: transparent !important; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   .pill, .pill button, .menu button { transition: none; transform: none; }
   .spin, .chip.skel, .menu .skrow { animation: none; }
@@ -1187,6 +1190,11 @@ button:focus-visible { outline: none; }
   const guide = $(".guide");
   const menu = $(".menu");
   const note = $(".note");
+  const unlens = theme ? [theme.pane(shadow, pill, { inside: true, band: 9, frost: 4.5 }), theme.pane(shadow, menu, {})] : [];
+  const unglide = globalThis.__auralisGlass?.glide(menu, {
+    items: "button", hosts: ".quality-tabs, .subtitle-list, .rows",
+    groups: [".quality-tabs", ".cookie-options", "#subtitle-options"].map((host) => ({ host, chosen: '[aria-selected="true"]' })),
+  });
   const cookieMode = $(".cookie-mode"), cookieHeader = $(".cookie-header"), cookieFetch = $(".cookie-fetch");
   const cookieTrigger=$(".cookie-trigger"), cookieOptions=$(".cookie-options"), cookieChoices=[...cookieOptions.querySelectorAll('[role="option"]')];
   const closeCookieOptions=()=>{cookieOptions.hidden=true;cookieTrigger.setAttribute("aria-expanded","false")};
@@ -2488,6 +2496,8 @@ button:focus-visible { outline: none; }
     releaseTheme?.();
     releaseTheme = null;
     unstyle?.();
+    for (const stop of unlens) stop();
+    unglide?.();
     root.remove();
     never = true;
     allowed = false;
