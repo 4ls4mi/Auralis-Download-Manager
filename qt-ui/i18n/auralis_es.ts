@@ -131,6 +131,34 @@
             <source>Drive space unavailable</source>
             <translation>Espacio en disco no disponible</translation>
         </message>
+        <message>
+            <source>Checking size…</source>
+            <translation>Comprobando tamaño…</translation>
+        </message>
+        <message>
+            <source>Size unknown</source>
+            <translation>Tamaño desconocido</translation>
+        </message>
+        <message>
+            <source>From %1</source>
+            <translation>De %1</translation>
+        </message>
+        <message>
+            <source>%1 of %2 free</source>
+            <translation>%1 libres de %2</translation>
+        </message>
+        <message>
+            <source>%1 %2 free</source>
+            <translation>%1 %2 libres</translation>
+        </message>
+        <message>
+            <source>%1 after</source>
+            <translation>%1 después</translation>
+        </message>
+        <message>
+            <source>Not enough free space: %1 more is needed on this drive.</source>
+            <translation>No hay espacio suficiente: faltan %1 en esta unidad.</translation>
+        </message>
     </context>
     <context>
         <name>BatchDownloadDialog</name>

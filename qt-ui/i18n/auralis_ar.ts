@@ -131,6 +131,34 @@
             <source>Drive space unavailable</source>
             <translation>مساحة القرص غير متاحة</translation>
         </message>
+        <message>
+            <source>Checking size…</source>
+            <translation>جارٍ التحقّق من الحجم…</translation>
+        </message>
+        <message>
+            <source>Size unknown</source>
+            <translation>الحجم غير معروف</translation>
+        </message>
+        <message>
+            <source>From %1</source>
+            <translation>من %1</translation>
+        </message>
+        <message>
+            <source>%1 of %2 free</source>
+            <translation>%1 متاحة من %2</translation>
+        </message>
+        <message>
+            <source>%1 %2 free</source>
+            <translation>%1 %2 متاحة</translation>
+        </message>
+        <message>
+            <source>%1 after</source>
+            <translation>%1 بعد التنزيل</translation>
+        </message>
+        <message>
+            <source>Not enough free space: %1 more is needed on this drive.</source>
+            <translation>المساحة المتاحة غير كافية: يلزم %1 إضافية على هذا القرص.</translation>
+        </message>
     </context>
     <context>
         <name>BatchDownloadDialog</name>

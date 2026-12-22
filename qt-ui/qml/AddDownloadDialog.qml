@@ -37,6 +37,7 @@ DetachedDialogWindow {
     }
     readonly property bool spaceKnown: !!destinationSpace && destinationSpace.capacity > 0 && destinationSpace.available >= 0
     readonly property bool spaceShort: spaceKnown && incomingBytes > destinationSpace.available
+    readonly property string driveLetter: String(destinationSpace?.root || "").replace(/[\\\/]+$/, "")
     signal downloadAdded(var id, bool later)
 
     width: 595
@@ -241,235 +242,201 @@ DetachedDialogWindow {
         descriptionEdited = false
     }
 
-    component LegendEntry: RowLayout {
-        id: legendEntry
-        required property color tone
-        required property string valueText
-        spacing: 5
-        Rectangle {
-            Layout.preferredWidth: 9
-            Layout.preferredHeight: 9
-            radius: 4.5
-            color: legendEntry.tone
-            border.color: MaterialTheme.rgba("#ffffff", .35)
-        }
-        NumeralLabel {
-            valueText: legendEntry.valueText
-            color: root.colors.muted
-            font.pixelSize: TypographyScale.pixels(12)
-        }
-    }
-
     bodyContent: [
-        // The file first: what it is, how big it is, and the partition it lands on.
-        Pane {
-            id: summaryCard
-            objectName: "downloadSummaryCard"
+        // The fields, and beside them one slim tile: what the file is, how big it is and what
+        // it leaves free on its drive. A narrow window has the tile as a short row on top.
+        GridLayout {
+            id: fileInfo
             visible: root.confirming
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            padding: 14
-            background: GlassSurface { material: root.material; role: "card" }
-            contentItem: ColumnLayout {
-                spacing: 12
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 16
-                    FileTypeBadge {
-                        id: fileBadge
-                        objectName: "downloadFileBadge"
-                        Layout.preferredWidth: 80
-                        Layout.preferredHeight: 98
-                        Layout.alignment: Qt.AlignTop
-                        fileName: root.fileNameText
-                        light: root.colors.light
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: 2
-                        Label {
-                            objectName: "downloadFileName"
-                            Layout.fillWidth: true
-                            text: root.fileNameText || qsTr("Unnamed file")
-                            textFormat: Text.PlainText
-                            elide: Text.ElideMiddle
-                            color: root.colors.text
-                            font.family: root.fontFamilyForText(text)
-                            font.pixelSize: TypographyScale.pixels(18)
-                            font.bold: true
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 10
-                            NumeralLabel {
-                                objectName: "downloadFileSize"
-                                valueText: !root.confirming ? "" : root.requestInfo.info.probing && root.incomingBytes <= 0
-                                    ? qsTr("Checking size…") : root.incomingBytes > 0 ? Transfer.bytes(root.incomingBytes) : qsTr("Size unknown")
-                                color: root.incomingBytes > 0 ? root.colors.text : root.colors.muted
-                                font.pixelSize: TypographyScale.pixels(root.incomingBytes > 0 ? 27 : 17)
-                                font.bold: true
-                            }
-                            Rectangle {
-                                Layout.alignment: Qt.AlignVCenter
-                                implicitWidth: kindLabel.implicitWidth + 16
-                                implicitHeight: kindLabel.implicitHeight + 6
-                                radius: height / 2
-                                color: MaterialTheme.rgba(fileBadge.startColor, .16)
-                                border.color: MaterialTheme.rgba(fileBadge.startColor, .55)
-                                Label {
-                                    id: kindLabel
-                                    anchors.centerIn: parent
-                                    text: fileBadge.kindLabel
-                                    color: MaterialTheme.mix(fileBadge.startColor, root.colors.text, root.colors.light ? .65 : .25, 1)
-                                    font.pixelSize: TypographyScale.pixels(11)
-                                    font.bold: true
-                                }
-                            }
-                            Item { Layout.fillWidth: true }
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            text: root.confirming ? (root.sourceHost ? qsTr("From %1").arg(root.sourceHost) : root.requestInfo.info.url) : ""
-                            textFormat: Text.PlainText
-                            elide: Text.ElideMiddle
-                            color: root.colors.muted
-                            ToolTip.visible: sourceHover.hovered && root.confirming
-                            ToolTip.text: root.confirming ? String(root.requestInfo.info.url || "") : ""
-                            HoverHandler { id: sourceHover }
-                        }
-                    }
+            // Measured on the window, not on itself: its own fields would hold it wide.
+            readonly property bool wide: (parent?.width ?? 0) >= 420
+            columns: wide ? 2 : 1
+            layoutDirection: wide ? Qt.RightToLeft : Qt.LeftToRight
+            columnSpacing: 14
+            rowSpacing: 10
+
+            Pane {
+                id: summaryTile
+                objectName: "downloadSummaryTile"
+                Layout.fillWidth: !fileInfo.wide
+                Layout.fillHeight: fileInfo.wide
+                Layout.preferredWidth: fileInfo.wide ? 134 : -1
+                Layout.minimumWidth: 0
+                padding: 10
+                background: GlassSurface { material: root.material; role: "card"; roundedPanel: true }
+                readonly property string details: {
+                    if (!root.confirming)
+                        return ""
+                    const space = root.destinationSpace || {}
+                    const lines = [fileBadge.kindLabel]
+                    if (root.sourceHost)
+                        lines.push(qsTr("From %1").arg(root.sourceHost))
+                    if (root.spaceKnown)
+                        lines.push([root.driveLetter, space.name, space.fileSystem].filter(part => !!part).join("  "),
+                            qsTr("%1 of %2 free").arg(Transfer.bytes(space.available)).arg(Transfer.bytes(space.capacity)))
+                    return lines.join("\n")
                 }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: root.colors.divider
-                    opacity: .7
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 7
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-                        Canvas {
-                            id: driveGlyph
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 20
-                            readonly property color tone: root.colors.accent
-                            onToneChanged: requestPaint()
-                            onPaint: {
-                                const ctx = getContext("2d")
-                                ctx.reset()
-                                const w = width, h = height
-                                const body = ctx.createLinearGradient(0, 2, 0, h - 2)
-                                body.addColorStop(0, MaterialTheme.mix(tone, "#ffffff", .45, 1))
-                                body.addColorStop(.5, MaterialTheme.mix(tone, "#9aa3b8", .45, 1))
-                                body.addColorStop(1, MaterialTheme.mix(tone, "#1a1d26", .55, 1))
-                                ctx.beginPath()
-                                ctx.roundedRect(1, 4, w - 2, h - 8, 3.5, 3.5)
-                                ctx.fillStyle = body
-                                ctx.fill()
-                                ctx.strokeStyle = MaterialTheme.rgba("#000000", .45)
-                                ctx.lineWidth = 1
-                                ctx.stroke()
-                                ctx.fillStyle = MaterialTheme.rgba("#ffffff", .55)
-                                ctx.fillRect(4, 6, w - 8, 1)
-                                ctx.beginPath()
-                                ctx.arc(w - 6, h / 2 + 1.5, 1.7, 0, Math.PI * 2)
-                                ctx.fillStyle = root.spaceShort ? root.colors.destructive : root.colors.positive
-                                ctx.fill()
-                            }
-                            Connections {
-                                target: root
-                                function onSpaceShortChanged() { driveGlyph.requestPaint() }
-                            }
-                        }
-                        Label {
-                            objectName: "downloadDriveName"
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            text: {
-                                const space = root.destinationSpace || {}
-                                const letter = String(space.root || "").replace(/[\\\/]+$/, "")
-                                if (!letter)
-                                    return qsTr("Destination drive")
-                                return space.name ? qsTr("%1  %2").arg(letter).arg(space.name) : letter
-                            }
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            color: root.colors.text
-                            font.bold: true
-                            font.pixelSize: TypographyScale.pixels(14)
-                        }
-                        Label {
-                            visible: !!root.destinationSpace?.fileSystem
-                            text: String(root.destinationSpace?.fileSystem || "")
-                            color: root.colors.muted
-                            font.pixelSize: TypographyScale.pixels(11)
+                Accessible.role: Accessible.Grouping
+                Accessible.name: details
+                ToolTip.visible: tileHover.hovered && details !== ""
+                ToolTip.delay: 400
+                ToolTip.text: details
+                HoverHandler { id: tileHover }
+
+                contentItem: Item {
+                    implicitWidth: tileContent.implicitWidth
+                    implicitHeight: tileContent.implicitHeight
+                    GridLayout {
+                        id: tileContent
+                        width: parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+                        columns: fileInfo.wide ? 1 : 2
+                        columnSpacing: 12
+                        rowSpacing: fileInfo.wide ? 8 : 4
+                        readonly property int align: fileInfo.wide ? Text.AlignHCenter : Text.AlignLeft
+
+                        FileTypeBadge {
+                            id: fileBadge
+                            objectName: "downloadFileBadge"
+                            Layout.preferredWidth: fileInfo.wide ? 48 : 40
+                            Layout.preferredHeight: fileInfo.wide ? 58 : 48
+                            Layout.alignment: Qt.AlignCenter
+                            Layout.rowSpan: fileInfo.wide ? 1 : 3
+                            fileName: root.fileNameText
+                            light: root.colors.light
                         }
                         NumeralLabel {
-                            visible: root.spaceKnown
-                            valueText: root.spaceKnown ? qsTr("%1 of %2 free").arg(Transfer.bytes(root.destinationSpace.available))
-                                .arg(Transfer.bytes(root.destinationSpace.capacity)) : ""
-                            color: root.colors.text
+                            objectName: "downloadFileSize"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            horizontalAlignment: tileContent.align
+                            wrapMode: Text.WordWrap
+                            valueText: !root.confirming ? "" : root.requestInfo.info.probing && root.incomingBytes <= 0
+                                ? qsTr("Checking size…") : root.incomingBytes > 0 ? Transfer.bytes(root.incomingBytes) : qsTr("Size unknown")
+                            color: root.incomingBytes > 0 ? root.colors.text : root.colors.muted
+                            font.pixelSize: TypographyScale.pixels(root.incomingBytes > 0 ? 17 : 13)
                             font.bold: true
                         }
-                    }
-                    DriveSpaceMeter {
-                        objectName: "downloadDriveMeter"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 14
-                        visible: root.spaceKnown
-                        capacity: root.spaceKnown ? root.destinationSpace.capacity : 0
-                        available: root.spaceKnown ? root.destinationSpace.available : 0
-                        incoming: root.incomingBytes
-                        usedColor: MaterialTheme.mix(root.colors.muted, root.colors.background, .38, 1)
-                        incomingColor: root.colors.accent
-                        warningColor: root.colors.destructive
-                        trackColor: MaterialTheme.mix(root.colors.background, "#000000", .35, 1)
-                    }
-                    Flow {
-                        Layout.fillWidth: true
-                        visible: root.spaceKnown
-                        spacing: 14
-                        LegendEntry {
-                            tone: MaterialTheme.mix(root.colors.muted, root.colors.background, .38, 1)
-                            valueText: root.spaceKnown ? qsTr("Used %1").arg(Transfer.bytes(root.destinationSpace.capacity - root.destinationSpace.available)) : ""
+                        DriveSpaceMeter {
+                            objectName: "downloadDriveMeter"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 7
+                            visible: root.spaceKnown
+                            capacity: root.spaceKnown ? root.destinationSpace.capacity : 0
+                            available: root.spaceKnown ? root.destinationSpace.available : 0
+                            incoming: root.incomingBytes
+                            usedColor: MaterialTheme.mix(root.colors.muted, root.colors.background, .38, 1)
+                            incomingColor: root.colors.accent
+                            warningColor: root.colors.destructive
+                            trackColor: MaterialTheme.mix(root.colors.background, "#000000", .35, 1)
                         }
-                        LegendEntry {
-                            visible: root.incomingBytes > 0
-                            tone: root.spaceShort ? root.colors.destructive : root.colors.accent
-                            valueText: qsTr("This download %1").arg(Transfer.bytes(root.incomingBytes))
-                        }
-                        LegendEntry {
-                            visible: root.incomingBytes > 0 && !root.spaceShort
-                            tone: MaterialTheme.mix(root.colors.background, "#000000", .1, 1)
-                            valueText: root.spaceKnown ? qsTr("Free after %1").arg(Transfer.bytes(root.destinationSpace.available - root.incomingBytes)) : ""
-                        }
-                    }
-                    NumeralLabel {
-                        objectName: "downloadDestinationSpace"
-                        Layout.fillWidth: true
-                        visible: valueText !== ""
-                        wrapMode: Text.WordWrap
-                        color: root.spaceShort ? root.colors.destructive : root.colors.muted
-                        font.bold: root.spaceShort
-                        valueText: {
-                            const space = root.destinationSpace
-                            if (root.spaceDestination && space === null)
-                                return qsTr("Checking drive space…")
-                            if (root.spaceShort)
-                                return qsTr("Not enough free space: %1 more is needed on this drive.")
-                                    .arg(Transfer.bytes(root.incomingBytes - space.available))
-                            if (!root.spaceKnown)
-                                return qsTr("Drive space unavailable")
-                            return ""
+                        Flow {
+                            id: spaceLines
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: fileInfo.wide ? 2 : 12
+                            NumeralLabel {
+                                objectName: "downloadDriveSpace"
+                                width: fileInfo.wide ? spaceLines.width : Math.min(implicitWidth, spaceLines.width)
+                                horizontalAlignment: tileContent.align
+                                wrapMode: Text.WordWrap
+                                color: root.colors.text
+                                font.pixelSize: TypographyScale.pixels(12)
+                                valueText: root.spaceKnown
+                                    ? qsTr("%1 %2 free").arg(root.driveLetter).arg(Transfer.bytes(root.destinationSpace.available)).trim()
+                                    : root.spaceDestination && root.destinationSpace === null ? qsTr("Checking drive space…")
+                                    : qsTr("Drive space unavailable")
+                            }
+                            NumeralLabel {
+                                objectName: "downloadSpaceAfter"
+                                visible: root.spaceKnown && root.incomingBytes > 0 && !root.spaceShort
+                                width: fileInfo.wide ? spaceLines.width : Math.min(implicitWidth, spaceLines.width)
+                                horizontalAlignment: tileContent.align
+                                wrapMode: Text.WordWrap
+                                color: root.colors.muted
+                                font.pixelSize: TypographyScale.pixels(12)
+                                valueText: visible ? qsTr("%1 after").arg(Transfer.bytes(root.destinationSpace.available - root.incomingBytes)) : ""
+                            }
                         }
                     }
                 }
             }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.alignment: Qt.AlignTop
+                spacing: 9
+                Label {
+                    text: qsTr("Save as")
+                    color: root.colors.muted
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    TextField {
+                        id: destination
+                        objectName: "downloadDestination"
+                        Layout.fillWidth: true
+                        placeholderText: qsTr("Destination file name")
+                        readOnly: root.pickingDestination
+                        onTextEdited: root.destinationEdited = true
+                        color: root.colors.text
+                        font.family: root.fontFamilyForText(text)
+                        selectByMouse: true
+                        background: GlassSurface { material: root.material; role: "field" }
+                        Accessible.name: qsTr("Save as")
+                    }
+                    GlassButton {
+                        objectName: "browseDownloadDestination"
+                        material: root.material
+                        text: qsTr("Browse…")
+                        enabled: !root.busy && !root.waitingForMetadata && !root.pickingDestination
+                        onClicked: root.browseDestination()
+                    }
+                }
+                Label { text: qsTr("Category"); color: root.colors.muted }
+                GlassComboBox {
+                    id: category
+                    Layout.fillWidth: true
+                    textRole: "name"
+                    model: root.categoryOptions
+                    Accessible.name: qsTr("Category")
+                    onActivated: function (index) {
+                        if (!root.confirming || !root.categoryOptions[index])
+                            return
+                        const id = root.requestInfo.id
+                        engine.request({action: "glass-file-info", category: "category", ids: [id],
+                            queue: JSON.stringify({category: root.categoryOptions[index].key})}, function (reply, error) {
+                            if (root.confirming && root.requestInfo.id === id)
+                                root.errorMessage = Transfer.problem(reply, error)
+                        })
+                    }
+                }
+                Label { text: qsTr("Description"); color: root.colors.muted }
+                TextField {
+                    id: description
+                    objectName: "downloadDescription"
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Description")
+                    onTextEdited: root.descriptionEdited = true
+                    color: root.colors.text
+                    font.family: root.fontFamilyForText(text)
+                    background: GlassSurface { material: root.material; role: "field" }
+                    Accessible.name: qsTr("Description")
+                }
+            }
+        },
+        NumeralLabel {
+            objectName: "downloadDestinationSpace"
+            Layout.fillWidth: true
+            visible: root.confirming && root.spaceShort
+            wrapMode: Text.WordWrap
+            color: root.colors.destructive
+            font.bold: true
+            valueText: root.spaceShort ? qsTr("Not enough free space: %1 more is needed on this drive.")
+                .arg(Transfer.bytes(root.incomingBytes - root.destinationSpace.available)) : ""
         },
         Label {
             visible: !root.confirming
@@ -524,70 +491,17 @@ DetachedDialogWindow {
             color: root.colors.caution
             wrapMode: Text.WordWrap
         },
-        Label { visible: root.confirming; text: qsTr("Category"); color: root.colors.muted },
-        GlassComboBox {
-            id: category
+        CheckBox {
+            id: remember
             visible: root.confirming
             Layout.fillWidth: true
-            textRole: "name"
-            model: root.categoryOptions
-            Accessible.name: qsTr("Category")
-            onActivated: function (index) {
-                if (!root.confirming || !root.categoryOptions[index])
-                    return
-                const id = root.requestInfo.id
-                engine.request({action: "glass-file-info", category: "category", ids: [id],
-                    queue: JSON.stringify({category: root.categoryOptions[index].key})}, function (reply, error) {
-                    if (root.confirming && root.requestInfo.id === id)
-                        root.errorMessage = Transfer.problem(reply, error)
-                })
-            }
-        },
-        Label {
-            visible: root.confirming
-            text: qsTr("Save as")
-            color: root.colors.muted
+            Layout.minimumWidth: 0
+            text: qsTr("Remember the folder for this category")
         },
         RowLayout {
             visible: root.confirming
             Layout.fillWidth: true
-            TextField {
-                id: destination
-                objectName: "downloadDestination"
-                Layout.fillWidth: true
-                placeholderText: qsTr("Destination file name")
-                readOnly: root.pickingDestination
-                onTextEdited: root.destinationEdited = true
-                color: root.colors.text
-                font.family: root.fontFamilyForText(text)
-                selectByMouse: true
-                background: GlassSurface { material: root.material; role: "field" }
-                Accessible.name: qsTr("Save as")
-            }
-            GlassButton {
-                objectName: "browseDownloadDestination"
-                material: root.material
-                text: qsTr("Browse…")
-                enabled: !root.busy && !root.waitingForMetadata && !root.pickingDestination
-                onClicked: root.browseDestination()
-            }
-        },
-        Label { visible: root.confirming; text: qsTr("Description"); color: root.colors.muted },
-        TextField {
-            id: description
-            objectName: "downloadDescription"
-            visible: root.confirming
-            Layout.fillWidth: true
-            placeholderText: qsTr("Description")
-            onTextEdited: root.descriptionEdited = true
-            color: root.colors.text
-            font.family: root.fontFamilyForText(text)
-            background: GlassSurface { material: root.material; role: "field" }
-            Accessible.name: qsTr("Description")
-        },
-        CheckBox { id: remember; visible: root.confirming; text: qsTr("Remember the folder for this category") },
-        RowLayout {
-            visible: root.confirming
+            Layout.minimumWidth: 0
             Label { text: qsTr("Connections"); color: root.colors.muted }
             SpinBox {
                 id: connectionCount
@@ -598,7 +512,13 @@ DetachedDialogWindow {
                 editable: true
                 Accessible.name: qsTr("Connections")
             }
-            Label { text: qsTr("0 uses the default"); color: root.colors.muted }
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: qsTr("0 uses the default")
+                color: root.colors.muted
+                wrapMode: Text.WordWrap
+            }
         },
         Label {
             visible: root.errorMessage !== ""

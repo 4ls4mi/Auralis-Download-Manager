@@ -131,6 +131,34 @@
             <source>Drive space unavailable</source>
             <translation>无法获取磁盘空间</translation>
         </message>
+        <message>
+            <source>Checking size…</source>
+            <translation>正在检查大小…</translation>
+        </message>
+        <message>
+            <source>Size unknown</source>
+            <translation>大小未知</translation>
+        </message>
+        <message>
+            <source>From %1</source>
+            <translation>来自 %1</translation>
+        </message>
+        <message>
+            <source>%1 of %2 free</source>
+            <translation>可用 %1，共 %2</translation>
+        </message>
+        <message>
+            <source>%1 %2 free</source>
+            <translation>%1 可用 %2</translation>
+        </message>
+        <message>
+            <source>%1 after</source>
+            <translation>下载后剩余 %1</translation>
+        </message>
+        <message>
+            <source>Not enough free space: %1 more is needed on this drive.</source>
+            <translation>可用空间不足：此驱动器还需要 %1。</translation>
+        </message>
     </context>
     <context>
         <name>BatchDownloadDialog</name>
