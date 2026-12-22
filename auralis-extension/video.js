@@ -895,7 +895,9 @@
   --bd: var(--ac-border, #57748f);
   --tx: var(--ac-text, #f4f8ff);
   --tx2: var(--ac-muted, #c8d7e8);
-  --hov: var(--ac-hover, #244463);
+  --hov: var(--ac-hover, #7d84987a);
+  --pane: var(--ac-pane, #7d84984d);
+  --rim: var(--ac-rim, inset 0 0 0 1px #ffffff2b);
   --sh: 0 2px 4px #0004, 0 8px 16px #0006;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
 }
@@ -1039,13 +1041,16 @@ button:focus-visible { outline: none; }
   height: 32px;
   gap: 0;
   border-radius: var(--ac-radius, 10px);
-  background: var(--ac-control, var(--bg2));
-  border: 1px solid var(--go);
+  background: var(--ac-chip, #1b1d26b0);
+  border: 0;
+  box-shadow: var(--rim), 0 3px 10px #0006;
   color: var(--tx);
-  backdrop-filter: var(--ac-blur, blur(12px));
+  backdrop-filter: var(--ac-chip-blur, blur(10px));
 }
+.pill button, .menu button { transition: background-color .2s ease-out, box-shadow .2s ease-out; }
 .pill:not(.bare) .go { background: transparent; color: var(--tx); box-shadow: none; padding: 3px; cursor: pointer; }
 .pill:not(.bare) .go:hover, .pill .more:hover, .pill .more[aria-expanded="true"] { background: var(--hov); }
+.pill:not(.bare) .go, .pill .more { border-radius: max(3px, calc(var(--ac-radius, 10px) - 2px)); }
 .pill .label, .pill .sub, .pill .chip, .pill .grip, .pill .x, .pill .acts { display: none !important; }
 .pill .more { width: 18px; border: 0; background: transparent; color: var(--accent); }
 .menu {
@@ -1062,18 +1067,24 @@ button:focus-visible { outline: none; }
   border-radius: var(--ac-radius, 10px);
   background: var(--ac-panel, var(--bg));
   color: var(--tx);
-  border-color: var(--bd);
+  border-color: var(--ac-border-soft, var(--bd));
   backdrop-filter: var(--ac-blur, blur(16px));
   box-shadow: 0 14px 32px #0008;
 }
-.menu .mh { cursor: default; user-select: none; border-radius: var(--ac-radius, 10px); background: var(--hov); }
+.menu .mh { cursor: default; user-select: none; border-radius: var(--ac-radius, 10px); background: var(--pane); box-shadow: var(--rim); }
 .menu button { height: 32px; border-radius: min(8px, var(--ac-radius, 10px)); cursor: pointer; }
+.menu button:hover, .menu button.sel { box-shadow: var(--rim); }
+.menu button:active { background: var(--ac-press, #646a7c80); }
+/* The glass has no color; the icons have. */
+.menu [data-act="hide"] .mi { color: var(--warn); }
+.menu [data-act="never"] .mi { color: var(--err); }
+.menu [data-act="settings"] .mi { color: var(--accent); }
 .menu .cap { color: var(--accent); }
 .menu .quality-tabs { display: flex; gap: 4px; margin: 4px 0; }
 .menu .quality-tabs button { flex: 1; justify-content: center; padding: 4px; font-size: 12px; }
 .menu .quality-tabs button[aria-selected="true"] {
   background: var(--ac-selected, var(--hov));
-  box-shadow: inset 0 -2px var(--go);
+  box-shadow: var(--rim);
 }
 .menu [data-act="window"] { display: none !important; }
 /* Keep the compact panel fixed while its contents scroll inside it. */
@@ -1087,11 +1098,11 @@ button:focus-visible { outline: none; }
 .menu .rows button,.menu .subtitle-list button{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu .subtitle-controls{display:grid;gap:5px;padding:5px 3px;border-bottom:1px solid var(--bd);font-size:11px}
 .menu .subtitle-heading{display:flex;align-items:flex-start;gap:7px;min-width:0}.menu .subtitle-heading>span{flex:none;padding-top:6px}
-.menu .subtitle-combo{flex:1;min-width:0}.menu .subtitle-combo .subtitle-trigger{height:26px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 7px;border:1px solid var(--bd);border-radius:7px;background:var(--bg2);color:var(--tx);font-size:11px}
+.menu .subtitle-combo{flex:1;min-width:0}.menu .subtitle-combo .subtitle-trigger{height:26px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 7px;border:0;border-radius:7px;background:var(--pane);box-shadow:var(--rim);color:var(--tx);font-size:11px}
 .menu .subtitle-trigger .subtitle-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.menu .subtitle-trigger .subtitle-chevron{color:var(--accent);flex:none}
-.menu .subtitle-list{max-height:112px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:3px 0 0;padding:3px;border:1px solid var(--bd);border-radius:8px;background:var(--bg2);scrollbar-width:thin;scrollbar-color:var(--go) transparent}
+.menu .subtitle-list{max-height:112px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:3px 0 0;padding:3px;border:1px solid var(--ac-border-soft,var(--bd));border-radius:8px;background:var(--ac-group,var(--bg2));scrollbar-width:thin;scrollbar-color:var(--go) transparent}
 .menu .subtitle-list[hidden]{display:none}.menu .subtitle-list button{height:25px;min-height:25px;display:block;padding:4px 7px;text-align:left;color:var(--tx);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px}
-.menu .subtitle-list button[aria-selected="true"]{background:var(--ac-selected,var(--hov));box-shadow:inset 2px 0 var(--go)}.menu .subtitle-list button:focus-visible,.menu .subtitle-trigger:focus-visible{outline:2px solid var(--go);outline-offset:-2px}
+.menu .subtitle-list button[aria-selected="true"]{background:var(--ac-selected,var(--hov));box-shadow:var(--rim)}.menu .subtitle-list button:focus-visible,.menu .subtitle-trigger:focus-visible{outline:2px solid var(--go);outline-offset:-2px}
 .menu .subtitle-modes{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.menu .subtitle-modes label{display:flex;align-items:center;gap:3px}.menu input[type="radio"]{accent-color:var(--go)}.menu .subtitle-modes small{flex-basis:100%;color:var(--tx2)}
 .menu button.quality-row{height:auto;min-height:42px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:5px 8px;text-align:left;border-bottom:1px solid var(--ac-border-soft,var(--bd))}
 .menu .quality-primary{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}.menu .quality-name{font-weight:650;overflow:hidden;text-overflow:ellipsis}.menu .quality-badge,.menu .quality-codec{flex:none;font-size:9px;padding:1px 3px;border:1px solid var(--accent);border-radius:3px;color:var(--accent)}
@@ -1102,9 +1113,9 @@ button:focus-visible { outline: none; }
 .menu .subtitle-controls{gap:3px;padding:3px}.menu button.quality-row{min-height:38px;padding:4px 7px}
 .menu .cookie-controls select{max-width:135px}
 .menu [data-act="hide"],.menu [data-act="never"],.menu [data-act="settings"]{height:25px;font-size:11px}
-.cookie-controls {padding:6px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}.cookie-controls button {width:auto;height:auto;background:var(--go);color:var(--go-ink);padding:5px 7px}.cookie-controls .cookie-fetch:hover{background:color-mix(in srgb,var(--go),var(--bg2) 10%)}.cookie-controls input {max-width:150px}.cookie-controls select,.cookie-controls input,.rows select {background:var(--bg2);color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:4px}
+.cookie-controls {padding:6px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}.cookie-controls button {width:auto;height:auto;background:var(--pane);box-shadow:var(--rim);color:var(--tx);font-weight:600;padding:5px 7px}.cookie-controls .cookie-fetch:hover{background:var(--hov)}.cookie-controls input {max-width:150px}.cookie-controls select,.cookie-controls input,.rows select {background:var(--pane);box-shadow:var(--rim);color:var(--tx);border:0;border-radius:6px;padding:4px 6px}.menu option{background:var(--bg2);color:var(--tx)}
 @media (prefers-reduced-motion: reduce) {
-  .pill { transition: none; transform: none; }
+  .pill, .pill button, .menu button { transition: none; transform: none; }
   .spin, .chip.skel, .menu .skrow { animation: none; }
 }
 `;

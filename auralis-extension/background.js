@@ -124,7 +124,7 @@ async function companionAppearance() {
   // Web pages receive only styling tokens inside the isolated content script's
   // runtime message, never the material's name, catalog or native reply.
   return { ok: true, palette: theme ? {
-    colors: theme.colors, light: theme.light, radius: theme.radius, opaque: theme.opaque,
+    colors: theme.colors, light: theme.light, radius: theme.radius, opaque: theme.opaque, glass: theme.glass,
   } : null };
 }
 

@@ -12,6 +12,13 @@
   --warn: #ffe19c;
   --radius: 10px;
   --link: var(--accent);
+  /* The glass of the app's buttons has no color of its own: smoked in dark themes, milky in light. */
+  --pane: rgb(125 132 152 / 30%);
+  --pane-hover: rgb(125 132 152 / 48%);
+  --pane-press: rgb(100 106 124 / 50%);
+  --pane-chosen: rgb(131 138 158 / 58%);
+  --pane-rim: inset 0 1px rgb(255 255 255 / 40%), inset 0 0 0 1px rgb(255 255 255 / 15%);
+  --pane-light: rgb(255 255 255 / 12%);
 }
 @media (prefers-color-scheme: light) {
   :root {
@@ -27,9 +34,25 @@
     --bad: #b92f45;
     --warn: #875200;
   }
+  :root:not([data-appearance="dark"]) {
+    --pane: rgb(255 255 255 / 46%);
+    --pane-hover: rgb(255 255 255 / 70%);
+    --pane-press: rgb(227 232 243 / 78%);
+    --pane-chosen: rgb(255 255 255 / 90%);
+    --pane-rim: inset 0 1px #fff, inset 0 0 0 1px rgb(23 32 58 / 16%), 0 1px 2px rgb(23 32 58 / 10%);
+    --pane-light: rgb(255 255 255 / 45%);
+  }
 }
 :root[data-appearance="dark"] { color-scheme: dark; }
-:root[data-appearance="light"] { color-scheme: light; }
+:root[data-appearance="light"] {
+  color-scheme: light;
+  --pane: rgb(255 255 255 / 46%);
+  --pane-hover: rgb(255 255 255 / 70%);
+  --pane-press: rgb(227 232 243 / 78%);
+  --pane-chosen: rgb(255 255 255 / 90%);
+  --pane-rim: inset 0 1px #fff, inset 0 0 0 1px rgb(23 32 58 / 16%), 0 1px 2px rgb(23 32 58 / 10%);
+  --pane-light: rgb(255 255 255 / 45%);
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -72,25 +95,41 @@ header small { display: block; color: var(--muted); font-size: 11px; font-weight
 .switch, .choice { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .switch { margin: 9px 0 3px; }
 .choice { margin: 4px 0; }
-.switch input, .choice input { margin: 0; accent-color: var(--accent); }
-.switch input { width: 16px; height: 16px; }
+/* A small pane; the mark in it carries the color. */
+.switch input, .choice input {
+  appearance: none; flex: none; display: grid; place-content: center; width: 17px; height: 17px; margin: 0;
+  border-radius: 5px; background: var(--pane); box-shadow: var(--pane-rim), inset 0 0 0 1px color-mix(in srgb, var(--muted) 55%, transparent); cursor: pointer;
+  transition: background-color .2s ease-out;
+}
+.choice input { border-radius: 50%; }
+.switch input::before, .choice input::before {
+  content: ""; width: 11px; height: 11px; background: var(--link); transform: scale(0); transition: transform .19s ease-out;
+  clip-path: polygon(12% 48%, 0 62%, 38% 98%, 100% 18%, 86% 6%, 37% 71%);
+}
+.choice input::before { width: 9px; height: 9px; border-radius: 50%; clip-path: none; }
+:is(.switch, .choice):hover input:not(:disabled) { background: var(--pane-hover); }
+:is(.switch, .choice) input:checked { background: var(--pane-chosen); }
+:is(.switch, .choice) input:checked::before { transform: none; }
 button, select, #remote-form input {
   font: inherit;
   color: var(--text);
-  background: var(--field);
-  border: 1px solid var(--edge);
+  background: linear-gradient(var(--pane-light), transparent 55%) var(--pane);
+  border: 1px solid transparent;
+  background-clip: border-box;
+  background-origin: border-box;
+  box-shadow: var(--pane-rim);
   border-radius: var(--radius);
   padding: 6px 10px;
+  transition: background-color .2s ease-out, transform .16s ease-out;
 }
 button, select { cursor: pointer; }
-button:hover:not(:disabled), select:hover {
-  background: color-mix(in srgb, var(--field), var(--accent) 15%);
-  border-color: var(--accent);
-}
+button:hover:not(:disabled), select:hover { background-color: var(--pane-hover); }
+button:active:not(:disabled) { background-color: var(--pane-press); transform: scale(.98); }
 button:disabled { opacity: .55; cursor: not-allowed; }
 :is(button, input, select, .link):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-button.accent { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 650; }
-button.accent:hover:not(:disabled) { background: color-mix(in srgb, var(--accent), var(--bg) 10%); }
+/* The main button is a brighter pane, not a colored one. */
+button.accent { background-color: var(--pane-chosen); font-weight: 650; }
+button.accent:hover:not(:disabled) { background-color: color-mix(in srgb, var(--pane-chosen), #fff 14%); }
 button.row { width: 100%; text-align: start; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .actions button { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -102,7 +141,7 @@ button.row { width: 100%; text-align: start; margin-top: 6px; overflow: hidden; 
 #declined-why { color: var(--muted); }
 .excluded { display: flex; align-items: center; gap: 9px; margin: 6px 0 0; }
 #excluded-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-button.undo { flex: none; padding: 2px 4px; border: 0; background: none; color: var(--link); }
+button.undo { flex: none; padding: 2px 4px; border: 0; background: none; box-shadow: none; color: var(--link); }
 button.undo:hover:not(:disabled) { background: none; text-decoration: underline; }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 3px 8px; margin-block-start: 9px; padding-block-start: 5px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 12px; }
 .footer-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; min-width: 0; }
@@ -122,14 +161,15 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 #transfer-count {
   margin-inline-start: auto; min-width: 20px; padding: 0 6px; border-radius: 9px; text-align: center;
   font-size: 11px; font-variant-numeric: tabular-nums; color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--pane);
 }
 #transfer-count:empty { display: none; }
 .transfers-head { display: flex; align-items: center; gap: 6px; }
 .transfers button { flex: none; padding: 3px 9px; font-size: 12px; }
-.tabs { display: flex; flex: 1; min-width: 0; border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
-.tabs button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 650; }
+.tabs { display: flex; flex: 1; min-width: 0; gap: 3px; }
+.tabs button { flex: 1 1 0; min-width: 0; background: transparent; box-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs button:hover:not(:disabled) { background: var(--pane-hover); box-shadow: var(--pane-rim); }
+.tabs button[aria-pressed="true"] { background: var(--pane-chosen); box-shadow: var(--pane-rim); font-weight: 650; }
 #transfer-list {
   max-height: 236px; overflow-y: auto; margin: 6px 0 0; padding: 0 2px; list-style: none;
   scrollbar-width: thin; scrollbar-color: var(--edge) transparent;
@@ -152,7 +192,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .transfer-info .failed { color: var(--bad); }
 .transfer-buttons { display: flex; flex: none; gap: 4px; }
 .transfers button.danger, #transfer-confirm button.danger { color: var(--bad); }
-.transfers button.danger:hover:not(:disabled) { border-color: var(--bad); background: color-mix(in srgb, var(--field), var(--bad) 14%); }
 #transfer-state.bad { color: var(--warn); }
 #transfer-confirm { width: 292px; color: var(--text); background: var(--field); border: 1px solid var(--edge); border-radius: var(--radius); }
 #transfer-confirm::backdrop { background: rgb(0 0 0 / 55%); }
@@ -163,7 +202,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 .media ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 .media li { display: flex; align-items: center; gap: 7px; padding: 6px 0; border-bottom: 1px solid var(--edge); }
 .media li:last-child { border-bottom: 0; }
-.tag { flex: none; min-width: 38px; padding: 1px 4px; border: 1px solid var(--edge); border-radius: min(5px, var(--radius)); background: var(--field); font-size: 10px; font-weight: 600; text-align: center; }
+.tag { flex: none; min-width: 38px; padding: 1px 4px; border: 1px solid var(--edge); border-radius: min(5px, var(--radius)); background: transparent; font-size: 10px; font-weight: 600; text-align: center; }
 .what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .what .name, .what .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .what .meta { color: var(--muted); font-size: 11px; }
@@ -256,12 +295,21 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
     radial-gradient(circle at 12% 72%, color-mix(in srgb, var(--ok) 22%, transparent), transparent 40%),
     radial-gradient(circle at 88% 98%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 44%), var(--bg);
 }
+/* A page in a tab is taller than its content: the light fills it once instead of repeating. */
+:root:not(:has(#transfers)) { min-height: 100%; }
 :root[data-glass="true"][data-outline="round"] :is(.status, .panel-card, .send, .media) {
   background: linear-gradient(160deg, #ffffff1f, transparent 40%), var(--face);
   border-color: color-mix(in srgb, var(--light) 48%, transparent);
   box-shadow: inset 0 1px #ffffff52, inset 0 0 12px #ffffff14, 0 5px 14px #0003;
 }
+@media (prefers-reduced-motion: reduce) {
+  button, select, input, input::before { transition: none !important; }
+  button:active:not(:disabled) { transform: none; }
+}
 @media (forced-colors: active) {
+  :is(.switch, .choice) input { appearance: auto; }
+  :is(.switch, .choice) input::before { content: none; }
+  button, select, #remote-form input { border-color: ButtonBorder; }
   :root :is(.piece, .status, .panel-card, .send, .media, button, select) { clip-path: none !important; }
   :root header::after { display: none; }
 }
