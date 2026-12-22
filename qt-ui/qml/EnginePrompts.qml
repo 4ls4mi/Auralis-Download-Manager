@@ -292,7 +292,7 @@ QtObject {
                 model: prompt.kind === "queue" ? prompt.info.queues || [] : []
                 Accessible.name: qsTr("Download queue")
             },
-            CheckBox { id: startQueue; visible: prompt.kind === "queue"; text: qsTr("Start the queue now") },
+            GlassCheckBox { id: startQueue; visible: prompt.kind === "queue"; text: qsTr("Start the queue now") },
             Label {
                 visible: prompt.kind === "duplicate" && prompt.replacing
                 Layout.fillWidth: true

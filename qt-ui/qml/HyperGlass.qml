@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Window
 
-// A pane of HyperGlass: the wallpaper behind the window, bent outward along the pane's edge,
+// A pane of HyperGlass: what lies behind the window, bent outward along the pane's edge,
 // frosted, tinted and washed with the pane's surface, its rim lit from the upper left.
 // A shard passes its outline; without one the pane is a rounded slab the size of the item.
 // Behind shards the window's body is a slab too: a frostier plate, an open frame along the
@@ -18,6 +18,9 @@ Item {
     property color ink: MaterialTheme.palette.ink
     property color mutedInk: ink
     property string variant: "pane"
+    // Menus, drop-downs, tips and other pop-ups show the desktop picture alone; a window's own
+    // glass shows the other apps behind it too.
+    property bool desktopOnly: false
 
     readonly property AuralisWindow hostWindow: Window.window as AuralisWindow
     // The wallpaper reader; absent where Auralis's engine is not running (QML tests).
@@ -58,7 +61,9 @@ Item {
     // Where the pane sits in the window's scene, and how many scene points one of its points spans.
     property point sceneOrigin: Qt.point(0, 0)
     property real sceneScale: 1
-    readonly property rect desktop: picture ? picture.virtualRect : Qt.rect(0, 0, 0, 0)
+    readonly property Image scene: (desktopOnly ? null : hostWindow?.behindPicture) ?? hostWindow?.glassPicture ?? null
+    readonly property rect desktop: scene !== null && scene === (hostWindow?.behindPicture ?? null)
+        ? hostWindow.behindRect : picture ? picture.virtualRect : Qt.rect(0, 0, 0, 0)
     readonly property real windowScale: hostWindow?.glassScale ?? 1
     readonly property real physicalScale: sceneScale * windowScale
     readonly property vector4d desktopMap: desktop.width > 0 && desktop.height > 0 ? Qt.vector4d(
@@ -159,13 +164,13 @@ Item {
         layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * glass.physicalScale)),
                                    Math.max(1, Math.ceil(height * glass.physicalScale)))
 
-        property Item picture: glass.hostWindow?.glassPicture ?? null
+        property Item picture: glass.scene
         property Item field: edgeField.item?.field ?? picture
         property Item coverage: edgeField.item?.coverage ?? picture
         property size surfaceSize: Qt.size(width, height)
         property vector4d desktopMap: glass.desktopMap
-        property size pictureTexels: Qt.size(Math.max(1, glass.hostWindow?.glassPicture?.implicitWidth ?? 1),
-                                             Math.max(1, glass.hostWindow?.glassPicture?.implicitHeight ?? 1))
+        property size pictureTexels: Qt.size(Math.max(1, glass.scene?.implicitWidth ?? 1),
+                                             Math.max(1, glass.scene?.implicitHeight ?? 1))
         property real frost: glass.frostAmount
         property real refraction: glass.refraction
         property real saturation: glass.settings.saturation / 100

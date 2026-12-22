@@ -37,12 +37,13 @@ Frame {
             spacing: 4
             boundsBehavior: Flickable.StopAtBounds
             model: panel.recent
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: GlassScrollBar {}
             delegate: GlassButton {
                 id: transfer
                 required property var modelData
                 width: activity.width - (activity.ScrollBar.vertical.visible ? 9 : 0)
-                padding: 6
+                horizontalPadding: 6
+                verticalPadding: 6
                 text: modelData.file
                 Accessible.description: status.text
                 onClicked: panel.detailsRequested(modelData.id)

@@ -350,7 +350,7 @@ DetachedDialogWindow {
             anchors.leftMargin: root.frameChromeInset + 8
             anchors.rightMargin: root.frameChromeInset + 8
             spacing: 8
-            CheckBox {
+            GlassCheckBox {
                 id: suppress
                 objectName: "hideDownloadCompletion"
                 width: Math.min(implicitWidth, footerItems.width)

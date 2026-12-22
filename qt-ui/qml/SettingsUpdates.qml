@@ -160,14 +160,14 @@ ColumnLayout {
                 }
             }
 
-            Switch {
+            GlassSwitch {
                 visible: root.supportsUpdates
                 text: qsTr("Check for Auralis updates automatically")
                 checked: root.automaticChecks
                 onToggled: root.automaticChecksRequested(checked)
             }
 
-            Switch {
+            GlassSwitch {
                 objectName: "settingsAutomaticUpdateInstall"
                 visible: root.supportsUpdates
                 text: qsTr("Install updates in the background")

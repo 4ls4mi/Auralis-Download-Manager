@@ -88,6 +88,24 @@ function connectionCounts(telemetry) {
     return { active, configured }
 }
 
+// How much of each eighth of the file has arrived, from 0 to 1; empty when the parts are unknown.
+function streams(segments, total) {
+    const size = Number(total)
+    if (!(size > 0) || !segments || !segments.length)
+        return []
+    const fills = [0, 0, 0, 0, 0, 0, 0, 0]
+    const share = size / 8
+    for (let piece of segments) {
+        const start = Math.max(0, Number(piece.start))
+        const end = Math.min(size, Number(piece.end), Number(piece.cursor))
+        if (!isFinite(start) || !isFinite(end) || end <= start)
+            continue
+        for (let index = Math.floor(start / share); index < 8 && index * share < end; ++index)
+            fills[index] += (Math.min(end, (index + 1) * share) - Math.max(start, index * share)) / share
+    }
+    return fills.map(fill => Math.min(1, fill))
+}
+
 function assigned(id, segments, includeLastOwner = false) {
     if (id === null || id === undefined)
         return null

@@ -1,4 +1,5 @@
 #include "DesktopGlass.h"
+#include "WindowsBehind.h"
 #include "Engine.h"
 #include "GlassMenu.h"
 #include "InputActivity.h"
@@ -711,10 +712,12 @@ int runDesktop(QApplication &app, int activeInterfaceScale, bool startHidden, bo
     std::optional<Typography> typographyLifetime;
     std::optional<Engine> engineLifetime;
     DesktopGlass desktopGlass;
-    // Button glints and icon lifts rest six seconds after the last input (MaterialTheme).
+    WindowsBehind windowsBehind(&desktopGlass);
+    // Icon lifts rest six seconds after the last input (MaterialTheme).
     InputActivity inputActivity(std::chrono::seconds(6));
     QQmlApplicationEngine qml;
     qml.addImageProvider(QStringLiteral("auralis-desktop"), new DesktopGlassImageProvider(&desktopGlass));
+    qml.addImageProvider(QStringLiteral("auralis-behind"), new WindowsBehindImageProvider(&windowsBehind));
     Engine &engine = engineLifetime.emplace(&qml, startHidden, smoke);
     if (engine.dataDirectory().isEmpty()) {
         qWarning("Could not initialize the bundled downloader profile.");
@@ -807,6 +810,7 @@ int runDesktop(QApplication &app, int activeInterfaceScale, bool startHidden, bo
     qml.rootContext()->setContextProperty(QStringLiteral("engine"), &engine);
     qml.rootContext()->setContextProperty(QStringLiteral("typography"), &typography);
     qml.rootContext()->setContextProperty(QStringLiteral("desktopPicture"), &desktopGlass);
+    qml.rootContext()->setContextProperty(QStringLiteral("windowsBehind"), &windowsBehind);
     qml.rootContext()->setContextProperty(QStringLiteral("inputActivity"), &inputActivity);
     if (smoke) qInfo("Smoke: loading the Qt interface.");
     qml.loadFromModule(QStringLiteral("Auralis"), QStringLiteral("Main"));

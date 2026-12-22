@@ -187,6 +187,74 @@ const catalog = {
                 "label": "Orbiting sparks"
             }
         ]
+    },
+    "glass-tube": {
+        "label": "Glass tube",
+        "motions": [
+            {
+                "value": "tube-glide",
+                "label": "Gliding light"
+            },
+            {
+                "value": "tube-bubbles",
+                "label": "Rising bubbles"
+            },
+            {
+                "value": "tube-tide",
+                "label": "Slow tide"
+            }
+        ]
+    },
+    "light-line": {
+        "label": "Light line",
+        "motions": [
+            {
+                "value": "light-trail",
+                "label": "Bright tip"
+            },
+            {
+                "value": "light-dashes",
+                "label": "Running dashes"
+            },
+            {
+                "value": "light-breathe",
+                "label": "Soft breathing"
+            }
+        ]
+    },
+    "glass-cells": {
+        "label": "Glass cells",
+        "motions": [
+            {
+                "value": "cells-wave",
+                "label": "Cell wave"
+            },
+            {
+                "value": "cells-echo",
+                "label": "Echo from the front"
+            },
+            {
+                "value": "cells-twinkle",
+                "label": "Twinkling cells"
+            }
+        ]
+    },
+    "eight-streams": {
+        "label": "Eight streams",
+        "motions": [
+            {
+                "value": "streams-run",
+                "label": "Running together"
+            },
+            {
+                "value": "streams-scatter",
+                "label": "Running apart"
+            },
+            {
+                "value": "streams-breathe",
+                "label": "Breathing streams"
+            }
+        ]
     }
 }
 

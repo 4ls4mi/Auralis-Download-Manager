@@ -51,9 +51,19 @@ Canvas {
                 ctx.lineTo(x, y + radius)
                 ctx.quadraticCurveTo(x, y, x + radius, y)
                 ctx.closePath()
-                ctx.fill()
             } else {
-                ctx.fillRect(x, y, w, h)
+                ctx.beginPath()
+                ctx.rect(x, y, w, h)
+            }
+            ctx.fill()
+            // Small panes of glass: lit from above, the working ones brighter.
+            if (h >= 3) {
+                const glass = ctx.createLinearGradient(0, y, 0, y + h)
+                glass.addColorStop(0, Qt.rgba(1, 1, 1, slot < activeCount ? .52 : .24))
+                glass.addColorStop(.5, Qt.rgba(1, 1, 1, .04))
+                glass.addColorStop(1, Qt.rgba(0, 0, 0, .20))
+                ctx.fillStyle = glass
+                ctx.fill()
             }
         }
     }

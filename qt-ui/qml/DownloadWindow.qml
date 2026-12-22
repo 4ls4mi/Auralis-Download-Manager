@@ -544,7 +544,7 @@ AuralisWindow {
                     text: viewLabel
                     font.weight: Font.DemiBold
                     filled: root.compactView
-                    padding: 3
+                    verticalPadding: root.classicFullView ? 1 : 3
                     leftPadding: 8
                     rightPadding: 8
                     Accessible.name: viewLabel
@@ -671,12 +671,16 @@ AuralisWindow {
                     readonly property color face: checked ? root.classicPageFace
                         : hovered ? root.colors.mdm?.tabHot || root.colors.background
                         : root.colors.mdm?.tab || root.colors.background
-                    palette.buttonText: MaterialTheme.controlTextInk(root.colors.ink, face)
-                    background: Rectangle {
-                        color: desktopTransferTab.face
-                        border.width: 1
-                        border.color: desktopTransferTab.visualFocus ? root.colors.accent : root.detailDivider
-                        radius: Math.min(3, root.colors.buttonRadius || root.colors.radius)
+                    readonly property color tabInk: MaterialTheme.controlTextInk(root.colors.ink, face)
+                    // The style writes the open tab in windowText and the others in brightText.
+                    palette.buttonText: tabInk
+                    palette.windowText: tabInk
+                    palette.brightText: tabInk
+                    background: GlassFace {
+                        owner: desktopTransferTab
+                        face: MaterialTheme.paneFace(root.colors.light, desktopTransferTab.down, desktopTransferTab.hovered, desktopTransferTab.checked, false)
+                        light: root.colors.light
+                        radius: Math.max(3, Math.min(6, root.colors.buttonRadius || root.colors.radius))
                     }
                 }
             }
@@ -705,6 +709,7 @@ AuralisWindow {
                         required property string modelData
                         material: root.material
                         text: modelData
+                        bare: true
                         checkable: true
                         checked: root.activeTab === index
                         onClicked: root.activeTab = index
@@ -793,6 +798,7 @@ AuralisWindow {
                     material: root.material
                     accent: MaterialTheme.navigationColor(index, root.colors.light)
                     text: modelData
+                    bare: true
                     checkable: true
                     autoExclusive: true
                     checked: root.activeTab === index
@@ -1009,17 +1015,11 @@ AuralisWindow {
         contentWidth: availableWidth
         contentHeight: scrollContent.implicitHeight
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        ScrollBar.vertical: ScrollBar {
+        ScrollBar.vertical: GlassScrollBar {
             id: detailsScrollBar
             policy: ScrollBar.AsNeeded
-            implicitWidth: root.acrylicMode ? 14 : 7
-            padding: root.acrylicMode ? 3 : 1
-            contentItem: Rectangle {
-                implicitWidth: 5
-                radius: 2.5
-                color: root.colors.secondary
-                opacity: detailsScrollBar.active ? .86 : .60
-            }
+            implicitWidth: root.acrylicMode ? 14 : 11
+            padding: root.acrylicMode ? 3 : 2
             background: GlassSurface {
                 visible: root.acrylicMode && detailsScrollBar.size < 1
                 material: root.material
@@ -1202,6 +1202,7 @@ AuralisWindow {
                                 height: implicitHeight
                                 value: Transfer.fraction(root.item)
                                 transferState: String(root.item?.status || "")
+                                streams: root.torrent ? [] : Transfer.streams(root.telemetry?.segments, root.telemetry?.total)
                                 animated: root.animateTransfer
                                 animationStyle: WindowAppearance.progressAnimation
                                 externalPhase: !root.displayFlow ? -1
@@ -1406,7 +1407,7 @@ AuralisWindow {
                                     readonly property int rowHeight: TypographyScale.pixels(16)
                                     clip: true
                                     model: root.classicFullView ? root.workerRows : []
-                                    ScrollBar.vertical: ScrollBar { id: workerScroll; policy: ScrollBar.AsNeeded }
+                                    ScrollBar.vertical: GlassScrollBar { id: workerScroll; policy: ScrollBar.AsNeeded }
                                     delegate: ClassicConnectionCells {
                                         required property var modelData
                                         width: workerTable.width - (workerScroll.visible ? workerScroll.width : 0)
@@ -1705,7 +1706,7 @@ AuralisWindow {
                                 onClicked: root.cancelRecovery()
                             }
                         }
-                        CheckBox {
+                        GlassCheckBox {
                             id: risk
                             visible: root.candidates.length > 0
                             Layout.fillWidth: true
@@ -1770,7 +1771,7 @@ AuralisWindow {
                     }
                     contentItem: ColumnLayout {
                         spacing: 10
-                        CheckBox { id: limitEnabled; text: qsTr("Limit this download's speed") }
+                        GlassCheckBox { id: limitEnabled; text: qsTr("Limit this download's speed") }
                         RowLayout {
                             TextField {
                                 id: limitField
@@ -1810,10 +1811,10 @@ AuralisWindow {
                     }
                     contentItem: ColumnLayout {
                         spacing: 8
-                        CheckBox { id: hangUp; text: qsTr("Disconnect on completion") }
-                        CheckBox { id: closeApp; text: qsTr("Exit Auralis on completion") }
+                        GlassCheckBox { id: hangUp; text: qsTr("Disconnect on completion") }
+                        GlassCheckBox { id: closeApp; text: qsTr("Exit Auralis on completion") }
                         GlassComboBox { id: powerAction; model: [qsTr("Keep computer on"), qsTr("Shut down"), qsTr("Sleep"), qsTr("Hibernate")] }
-                        CheckBox { id: forceAction; enabled: powerAction.currentIndex > 0; text: qsTr("Force the power action") }
+                        GlassCheckBox { id: forceAction; enabled: powerAction.currentIndex > 0; text: qsTr("Force the power action") }
                         GlassButton {
                             material: root.material
                             text: qsTr("Save completion action")

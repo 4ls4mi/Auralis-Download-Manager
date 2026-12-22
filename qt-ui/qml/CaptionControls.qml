@@ -42,6 +42,7 @@ RowLayout {
         required property string symbol
 
         material: root.material
+        bare: true
         readonly property bool dismissButton: symbol === "close"
         readonly property bool shapedButton: root.style === "luna" || root.style === "aero"
             || (root.style === "aqua" && symbol !== "tray")
@@ -95,27 +96,20 @@ RowLayout {
             implicitWidth: 22
             implicitHeight: 22
             transform: Translate { y: button.faceOffset }
-            Rectangle {
+            GlassFace {
                 id: classicPlate
-                visible: Boolean(root.classic) && (color.a > 0 || button.visualFocus)
+                visible: Boolean(root.classic)
+                owner: button
+                presence: button.shapedButton ? 1 : 0
+                raised: false
+                light: root.colors.light
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root.style === "aero" ? 0 : (parent.height - height) / 2
                 width: root.metric.face || parent.width
                 height: root.metric.height
                 radius: root.metric.radius
-                color: button.classicFill
-                border.width: button.visualFocus || button.shapedButton ? 1 : 0
-                border.color: button.visualFocus ? MaterialTheme.controlIconInk(
-                    root.classic?.focusRing || root.colors.accent, button.classicFace)
-                    : MaterialTheme.mix(button.classicFace, root.colors.ink, .25, 1)
-                gradient: button.shapedButton ? classicGloss : null
-
-                Gradient {
-                    id: classicGloss
-                    GradientStop { position: 0; color: MaterialTheme.mix(button.classicFace, root.colors.upper, .30, 1) }
-                    GradientStop { position: .47; color: button.classicFace }
-                    GradientStop { position: 1; color: MaterialTheme.mix(button.classicFace, root.colors.shade, .16, 1) }
-                }
+                face: button.classicFill
+                focusColor: MaterialTheme.controlIconInk(root.classic?.focusRing || root.colors.accent, button.classicFace)
             }
             DashboardIcon {
                 anchors.centerIn: parent

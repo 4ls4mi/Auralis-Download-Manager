@@ -295,13 +295,15 @@ GridLayout {
                     Accessible.selected: modelData === field.chosenColor
                     onClicked: field.choose(modelData)
 
-                    background: Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 2
-                        color: swatch.modelData
-                        radius: 5
-                        border.width: swatch.visualFocus || swatch.modelData === field.chosenColor ? 2 : 1
-                        border.color: MaterialTheme.controlIconInk(root.colors.divider, color)
+                    background: GlassFace {
+                        owner: swatch
+                        chosen: swatch.modelData === field.chosenColor
+                        focused: swatch.visualFocus || chosen
+                        face: swatch.modelData
+                        tone: swatch.modelData
+                        light: root.colors.light
+                        focusColor: MaterialTheme.controlIconInk(root.colors.divider, swatch.modelData)
+                        radius: 7
                     }
                 }
             }
@@ -385,6 +387,7 @@ GridLayout {
                 leftPadding: 8
                 rightPadding: 7
                 text: modelData
+                bare: true
                 checked: root.activeTab === index
                 accent: MaterialTheme.navigationColor(index, root.colors.light)
                 Accessible.role: Accessible.PageTab
@@ -444,7 +447,9 @@ GridLayout {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 120
                         material: modelData.id
-                        text: checked ? qsTr("✓  %1").arg(modelData.name) : modelData.name
+                        colored: true
+                        readonly property string shownName: modelData.name.replace(/&/g, "&&")
+                        text: checked ? qsTr("✓  %1").arg(shownName) : shownName
                         Accessible.name: modelData.name
                         Accessible.selected: checked
                         checkable: true
@@ -503,7 +508,7 @@ GridLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: root.colors.muted
-                    text: qsTr("HyperGlass bends and frosts your wallpaper behind each window, live wallpapers included. Text stays readable: the glass evens out only the parts of your wallpaper too bright or too dark behind it.")
+                    text: qsTr("HyperGlass bends and frosts what lies behind each window: your wallpaper, live ones included, and other apps. Menus show only the wallpaper. Text stays readable: the glass evens out only the parts too bright or too dark behind it.")
                 }
                 Label {
                     Layout.fillWidth: true
@@ -553,6 +558,15 @@ GridLayout {
                         amount: MaterialTheme.hyperGlass[modelData.key]
                         onChangedByUser: amount => MaterialTheme.setHyperGlass(modelData.key, amount)
                     }
+                }
+                GlassSwitch {
+                    objectName: "hyperGlassOtherApps"
+                    // Reading other windows without a border around them needs Windows 11.
+                    visible: typeof windowsBehind !== "undefined" && windowsBehind.supported
+                    Layout.fillWidth: true
+                    text: qsTr("Show other apps through the windows")
+                    checked: MaterialTheme.hyperGlass.otherApps
+                    onToggled: MaterialTheme.setHyperGlass("otherApps", checked)
                 }
                 GlassSwitch {
                     objectName: "hyperGlassFlatWhenMaximized"

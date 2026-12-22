@@ -25,8 +25,8 @@ struct DesktopGlassComposition {
 // The picture HyperGlass bends and frosts. A live wallpaper program (Wallpaper Engine and the
 // like) draws into a window behind the desktop icons: while one runs, its frames are read from
 // that window. Otherwise it is the desktop picture of every monitor, composed at its place on the
-// virtual desktop, the source Windows' own Mica reads. Glass that showed the live windows behind
-// Auralis would have to hide Auralis from screen capture.
+// virtual desktop, the source Windows' own Mica reads. Menus and other pop-ups show this picture
+// alone; the windows add the other apps behind them (see WindowsBehind).
 class DesktopGlass : public QObject, public QAbstractNativeEventFilter
 {
     Q_OBJECT

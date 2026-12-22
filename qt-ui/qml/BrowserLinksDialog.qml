@@ -126,7 +126,7 @@ Dialog {
         RowLayout {
             Layout.fillWidth: true
             Label { text: qsTr("%1 links").arg(root.links.length); color: root.colors.muted; Layout.fillWidth: true }
-            CheckBox {
+            GlassCheckBox {
                 text: qsTr("Hide HTML pages")
                 enabled: !root.busy && root.packages.length > 0
                 checked: root.hidePages
@@ -142,12 +142,46 @@ Dialog {
                 model: root.links
                 reuseItems: true
                 delegate: CheckDelegate {
+                    id: linkRow
                     required property var modelData
                     width: ListView.view.width
                     text: (modelData.name || modelData.url) + "  ·  " + Transfer.bytes(modelData.size) + "  ·  " + modelData.state
                     checked: modelData.selected
                     enabled: !root.busy
                     onClicked: root.update({link: modelData.id, selected: checked}, false)
+                    hoverEnabled: true
+                    leftPadding: 8
+                    rightPadding: 8
+                    contentItem: Label {
+                        leftPadding: linkRow.mirrored ? 0 : 27
+                        rightPadding: linkRow.mirrored ? 27 : 0
+                        text: linkRow.text
+                        textFormat: Text.PlainText
+                        elide: Text.ElideMiddle
+                        color: root.colors.text
+                        opacity: linkRow.enabled ? 1 : .55
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    indicator: GlassCheckBox {
+                        x: linkRow.mirrored ? linkRow.width - width - 8 : 8
+                        y: (linkRow.height - height) / 2
+                        padding: 0
+                        checked: linkRow.checked
+                        enabled: linkRow.enabled
+                        down: linkRow.down
+                        focusPolicy: Qt.NoFocus
+                        Accessible.ignored: true
+                        onClicked: linkRow.click()
+                    }
+                    background: GlassFace {
+                        owner: linkRow
+                        chosen: false
+                        presence: 0
+                        raised: false
+                        radius: 7
+                        face: MaterialTheme.paneFace(root.colors.light, linkRow.down, linkRow.hovered, false, true)
+                        light: root.colors.light
+                    }
                 }
             }
         }
@@ -205,8 +239,8 @@ Dialog {
             TextField { id: packageName; Layout.fillWidth: true; placeholderText: qsTr("Package name"); Accessible.name: placeholderText }
             TextField { id: packageFolder; Layout.fillWidth: true; placeholderText: qsTr("Destination folder"); Accessible.name: placeholderText }
             TextField { id: password; Layout.fillWidth: true; echoMode: TextInput.Password; placeholderText: qsTr("Archive password"); Accessible.name: placeholderText }
-            CheckBox { id: packageExtract; text: qsTr("Extract archives when downloads finish") }
-            CheckBox { id: packageDelete; text: qsTr("Delete archives after successful extraction"); enabled: packageExtract.checked }
+            GlassCheckBox { id: packageExtract; text: qsTr("Extract archives when downloads finish") }
+            GlassCheckBox { id: packageDelete; text: qsTr("Delete archives after successful extraction"); enabled: packageExtract.checked }
         }
     }
 

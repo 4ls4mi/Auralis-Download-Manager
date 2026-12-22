@@ -220,7 +220,9 @@ AuralisWindow {
         required property string symbol
         Layout.preferredWidth: 35
         Layout.preferredHeight: 30
-        padding: 0
+        horizontalPadding: 0
+        verticalPadding: 0
+        bare: true
         material: root.material
         Accessible.name: text
         ToolTip.visible: hovered
@@ -258,18 +260,7 @@ AuralisWindow {
         contentHeight: body.implicitHeight
         clip: true
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        ScrollBar.vertical: ScrollBar {
-            id: grip
-            policy: ScrollBar.AsNeeded
-            implicitWidth: 7
-            padding: 1
-            contentItem: Rectangle {
-                implicitWidth: 5
-                radius: 2.5
-                color: root.colors.secondary
-                opacity: grip.active ? .85 : .58
-            }
-            background: Item {}
+        ScrollBar.vertical: GlassScrollBar {
         }
         ColumnLayout {
             id: body

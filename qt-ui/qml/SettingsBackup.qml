@@ -193,7 +193,7 @@ ColumnLayout {
             width: parent.width
             Heading { text: qsTr("Windows startup") }
 
-            Switch {
+            GlassSwitch {
                 text: qsTr("Start Auralis when I sign in")
                 enabled: !root.busy
                 checked: root.startup.enabled

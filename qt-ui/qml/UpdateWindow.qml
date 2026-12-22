@@ -234,10 +234,17 @@ DetachedDialogWindow {
             targetVersion: update.release?.version || ""
             installerBytes: update.totalBytes
         },
-        ProgressBar {
+        GlassProgress {
             Layout.fillWidth: true
+            baseHeight: 12
             visible: update.checking && !MaterialTheme.reducedMotion
-            indeterminate: true
+            waiting: true
+            value: 1
+            animated: visible
+            layoutStyle: "status-track"
+            animationStyle: "status-scan"
+            startColor: MaterialTheme.progressColors[0]
+            endColor: MaterialTheme.progressColors[1]
             Accessible.name: qsTr("Checking for Auralis updates")
         },
         GlassProgress {
@@ -246,7 +253,6 @@ DetachedDialogWindow {
             visible: update.stage === "downloading"
             value: update.completion
             animated: visible && update.visibility !== Window.Minimized
-            layoutStyle: "classic"
             animationStyle: WindowAppearance.progressAnimation
             shape: WindowAppearance.progressShape === "material"
                 ? (["bubble", "prism", "ice"].includes(profile.shape) ? profile.shape : "round") : WindowAppearance.progressShape

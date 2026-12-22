@@ -20,27 +20,27 @@ Basic.SpinBox {
     leftPadding: (mirrored ? up.indicator.width : down.indicator.width) + 8
     rightPadding: (mirrored ? down.indicator.width : up.indicator.width) + 8
 
-    component Key: Rectangle {
+    component Key: Item {
         id: key
         required property bool increases
         required property bool pressed
         required property bool hovered
         readonly property bool usable: control.enabled
             && (control.wrap || (increases ? control.value < control.to : control.value > control.from))
-        readonly property color face: MaterialTheme.mix(control.colors.buttonFace || control.colors.background, control.accent,
-            !usable ? .06 : pressed ? .58 : hovered ? .42 : .24, 1)
-        readonly property color ink: MaterialTheme.controlTextInk(control.colors.textOverride || control.colors.ink, face)
+        readonly property color paneFace: MaterialTheme.paneFace(control.colors.light, usable && pressed, usable && hovered, false, false)
+        readonly property color face: MaterialTheme.paneOn(control.colors.background, paneFace)
+        readonly property color ink: MaterialTheme.controlTextInk(MaterialTheme.controlIconInk(control.accent, face), face)
         width: Math.max(26, height)
         height: control.height - 8
         y: 4
-        radius: control.colors.mdm ? Math.min(3, control.colors.radius) : Math.min(8, Math.max(3, control.colors.radius))
-        opacity: usable ? 1 : .5
-        border.width: 1
-        border.color: MaterialTheme.mix(face, usable ? control.accent : control.colors.muted, .5, 1)
-        gradient: Gradient {
-            GradientStop { position: 0; color: MaterialTheme.mix(key.face, "#ffffff", control.colors.mdm ? 0 : .14, 1) }
-            GradientStop { position: .5; color: key.face }
-            GradientStop { position: 1; color: MaterialTheme.mix(key.face, "#000000", control.colors.mdm ? 0 : .10, 1) }
+        GlassFace {
+            anchors.fill: parent
+            usable: key.usable
+            hovered: key.hovered
+            pressed: key.pressed
+            face: key.paneFace
+            light: control.colors.light
+            radius: control.colors.mdm ? Math.max(3, Math.min(6, control.colors.radius)) : Math.min(8, Math.max(3, control.colors.radius))
         }
         Rectangle {
             anchors.centerIn: parent

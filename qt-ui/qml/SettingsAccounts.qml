@@ -123,7 +123,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
 
-            Switch {
+            GlassSwitch {
                 checked: entry.modelData.enabled
                 enabled: !root.blocked
                 Accessible.name: qsTr("Enable %1").arg(entry.modelData.service)

@@ -33,12 +33,30 @@ Item {
     readonly property var trackPaint: customTrackPaint(WindowAppearance.progressTrackFinish,
         WindowAppearance.progressTrackColors)
     readonly property var finish: Lighting.style(lightingStyle)
-    readonly property string layoutKind: LayoutGeometry.style(layoutStyle)
+    readonly property string chosenLayout: LayoutGeometry.style(layoutStyle)
+    // Without a graphics card the four newest layouts are drawn as their nearest older relative.
+    readonly property string layoutKind: renderWithShader ? chosenLayout
+        : ({"glass-tube": "classic", "light-line": "thin-line", "glass-cells": "pill-segments",
+            "eight-streams": "pill-segments"})[chosenLayout] ?? chosenLayout
+    // The classic materials keep their own bar, line and blocks, as glass.
+    readonly property string vesselLayout: !usesMaterialProgress ? chosenLayout
+        : ({line: "thin-line", blocks: "glass-cells"})[profile.mdmProgress] ?? "status-track"
+    // Eight fills from 0 to 1 for the eight streams, when the download reports its parts.
+    property var streams: []
+    // Work without a known end: a light crosses the full bar until it is done.
+    property bool waiting: false
     readonly property bool artisticLayout: ProgressStyles.artistic(layoutKind)
-    readonly property string selectedAnimation: ProgressStyles.normalize(layoutKind,animationStyle)
+    readonly property string selectedAnimation: ProgressStyles.normalize(chosenLayout,animationStyle)
     readonly property bool classicLayout: layoutKind === "classic"
-    readonly property bool labelAtEnd: showLabel && (usesMaterialProgress || layoutKind === "thin-line")
+    readonly property bool labelAtEnd: showLabel && (usesMaterialProgress
+        || ["thin-line", "light-line", "eight-streams"].includes(chosenLayout))
     readonly property string transferStatus: transferState.toLowerCase()
+    // A paused bar takes the theme's caution color and a failed one its warning color.
+    readonly property color statusTone: ["paused", "stopped"].includes(transferStatus) && amount < 1 ? profile.caution
+        : ["failed", "error"].includes(transferStatus) ? profile.destructive : "transparent"
+    readonly property color vesselStart: vesselTone(usesMaterialProgress ? profile.mdm.progressFill : firstTone.glow)
+    readonly property color vesselEnd: vesselTone(usesMaterialProgress
+        ? MaterialTheme.mix(profile.mdm.progressFill, profile.mdm.gloss, .30, 1) : lastTone.glow)
     readonly property color statusTrackTint: layoutKind !== "status-track" ? "transparent"
         : transferStatus === "paused" || transferStatus === "stopped" ? profile.caution
         : transferStatus === "failed" || transferStatus === "error" ? profile.destructive : "transparent"
@@ -48,12 +66,12 @@ Item {
     readonly property int contour: shape === "bubble" ? 1 : shape === "ice" ? 4
         : ["prism", "chamfer"].includes(shape) ? 2
         : ["square", "plain"].includes(shape) ? 3 : 0
-    readonly property bool renderWithShader: !usesMaterialProgress && classicLayout && width >= 12 && height >= 7
+    readonly property bool renderWithShader: width >= 12 && height >= 5
         && GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
     readonly property int motionKind: selectedAnimation === "water" ? 1 : selectedAnimation === "jelly" ? 2 : 0
-    readonly property bool canAnimate: !usesMaterialProgress && selectedAnimation !== "none" && animated && visible
+    readonly property bool canAnimate: (renderWithShader || !usesMaterialProgress) && selectedAnimation !== "none" && animated && visible
         && width >= 12 && height >= 7 && !MaterialTheme.reducedMotion
-    readonly property bool liquidMoving: canAnimate && amount > 0 && amount < 1
+    readonly property bool liquidMoving: canAnimate && (waiting || (amount > 0 && amount < 1))
     readonly property real amount: Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0
     readonly property real wavePhase: externalPhase >= 0 ? externalPhase : localPhase
     property real shownAmount: amount
@@ -63,7 +81,11 @@ Item {
     implicitHeight: Math.round(baseHeight * thicknessScale)
     Accessible.role: Accessible.ProgressBar
     Accessible.name: qsTr("Download progress")
-    Accessible.description: qsTr("%1 percent").arg(Math.round(amount * 100))
+    Accessible.description: waiting ? "" : qsTr("%1 percent").arg(Math.round(amount * 100))
+
+    function vesselTone(color) {
+        return statusTone.a > 0 ? MaterialTheme.mix(color, MaterialTheme.neonTone(statusTone).glow, .82, 1) : color
+    }
 
     function customTrackPaint(finishStyle, colors) {
         if (finishStyle === "default" && colors.length === 0)
@@ -103,12 +125,13 @@ Item {
         to: Math.PI * 2
         duration: progress.motionKind === 1 ? 1480 : progress.motionKind === 2 ? 3700 : 2450
         loops: Animation.Infinite
-        running: !progress.artisticLayout && progress.liquidMoving && progress.externalPhase < 0
+        running: !progress.renderWithShader && !progress.artisticLayout && progress.liquidMoving && progress.externalPhase < 0
     }
 
     Loader {
         anchors.fill: parent
         anchors.margins: -progress.glowMargin
+        anchors.rightMargin: progress.labelAtEnd ? amountLabel.width + 8 - progress.glowMargin : -progress.glowMargin
         active: progress.renderWithShader
         sourceComponent: shader
     }
@@ -119,7 +142,7 @@ Item {
         anchors.rightMargin: progress.labelAtEnd ? amountLabel.width + 8 : 0
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        active: progress.usesMaterialProgress
+        active: progress.usesMaterialProgress && !progress.renderWithShader
         sourceComponent: MdmProgressBar {
             appearance: progress.profile
             amount: progress.amount
@@ -131,26 +154,27 @@ Item {
 
     Component {
         id: shader
-        ShaderEffect {
-            property vector2d surfaceSize: Qt.vector2d(progress.width, progress.height)
-            property real padding: progress.glowMargin
-            property color liquidStart: progress.firstTone.glow
-            property color liquidEnd: progress.lastTone.glow
-            property color glassTint: progress.trackColor
-            property color trackStart: progress.trackPaint?.start ?? "transparent"
-            property color trackEnd: progress.trackPaint?.end ?? "transparent"
-            property color trackUpper: progress.trackPaint?.upper ?? "transparent"
-            property color trackLower: progress.trackPaint?.lower ?? "transparent"
-            property color trackEdge: progress.trackPaint?.edge ?? "transparent"
-            property vector4d lighting: Qt.vector4d(progress.finish.halo, progress.finish.reflection,
+        GlassVessel {
+            margin: progress.glowMargin
+            layoutStyle: progress.vesselLayout
+            motionIndex: progress.usesMaterialProgress || progress.selectedAnimation === "none" ? -1
+                : ProgressStyles.modeIndex(progress.chosenLayout, progress.selectedAnimation)
+            moving: progress.liquidMoving
+            amount: progress.shownAmount
+            streams: progress.streams
+            startColor: progress.vesselStart
+            endColor: progress.vesselEnd
+            glassTint: progress.usesMaterialProgress ? progress.profile.mdm.progressTrack : progress.trackColor
+            lightGlass: progress.profile.light ? 1 : 0
+            trackStart: progress.trackPaint?.start ?? "transparent"
+            trackEnd: progress.trackPaint?.end ?? "transparent"
+            trackUpper: progress.trackPaint?.upper ?? "transparent"
+            trackLower: progress.trackPaint?.lower ?? "transparent"
+            trackEdge: progress.trackPaint?.edge ?? "transparent"
+            lighting: Qt.vector4d(progress.finish.halo, progress.finish.reflection,
                 progress.finish.depth, progress.finish.caustic)
-            property real amount: progress.shownAmount
-            property real phase: progress.liquidMoving ? progress.wavePhase : 0
-            property real flow: progress.liquidMoving ? 1 : 0
-            property real contour: progress.contour
-            property real motionKind: progress.motionKind
-            property real optic: progress.finish.optic
-            fragmentShader: "qrc:/auralis/shaders/bubble.frag.qsb"
+            contour: progress.usesMaterialProgress && progress.shapeChoice === "material" ? 3 : progress.contour
+            optic: progress.finish.optic
         }
     }
 
@@ -723,7 +747,7 @@ Item {
         anchors.rightMargin: progress.labelAtEnd ? amountLabel.width + 8 : 1.5
         anchors.verticalCenter: parent.verticalCenter
         height: LayoutGeometry.trackHeight(Math.max(0,progress.height-3),progress.layoutKind,progress.thicknessScale)
-        active: !progress.artisticLayout && !progress.classicLayout && progress.layoutKind !== "striped-fill" && !progress.usesMaterialProgress && progress.liquidMoving
+        active: !progress.renderWithShader && !progress.artisticLayout && !progress.classicLayout && progress.layoutKind !== "striped-fill" && !progress.usesMaterialProgress && progress.liquidMoving
         sourceComponent: ProgressMotion {
             clipFront: {
                 const spans = LayoutGeometry.spans(width,height,progress.layoutKind,progress.shownAmount)
@@ -749,7 +773,7 @@ Item {
         anchors.rightMargin: progress.labelAtEnd ? amountLabel.width + 8 : 1.5
         anchors.verticalCenter: parent.verticalCenter
         height: Math.max(0,progress.height-3)
-        active: progress.artisticLayout && !progress.usesMaterialProgress
+        active: !progress.renderWithShader && progress.artisticLayout && !progress.usesMaterialProgress
         sourceComponent: ArtisticProgress {
             amount: progress.shownAmount
             layoutStyle: progress.layoutKind

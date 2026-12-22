@@ -40,7 +40,10 @@ TestCase {
         grid.requestPaint()
         tryVerify(() => {
             const frame = grabImage(grid)
-            return frame.pixel(5, 3) === grid.activeInk && frame.pixel(75, 24) === grid.idleInk
+            // The cells are lit as glass: the working one keeps its green, the idle one stays gray.
+            const active = frame.pixel(5, 3), idle = frame.pixel(75, 24)
+            return active.a > .9 && active.g - active.r > .1 && active.g - active.b > .05
+                && idle.a > .9 && Math.abs(idle.r - idle.g) < .02 && Math.abs(idle.g - idle.b) < .02
         })
         grid.configuredCount = 128
         compare(grid.slotCount, 128)

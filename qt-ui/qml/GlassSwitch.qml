@@ -9,11 +9,12 @@ Basic.Switch {
     property string material: MaterialTheme.current
     readonly property var profile: MaterialTheme.profile(material)
     readonly property color fieldColor: profile.roleFaces?.field || profile.background
-    readonly property color idleTrack: MaterialTheme.mix(MaterialTheme.mix(fieldColor, profile.divider, .62, 1),
-        palette.highlight, .13, 1)
-    readonly property color selectedTrack: MaterialTheme.safeAccent(palette.highlight, profile.light)
-    readonly property color trackColor: checked ? selectedTrack : idleTrack
-    readonly property color thumbColor: MaterialTheme.controlTextInk(profile.text, trackColor)
+    readonly property color trackFace: MaterialTheme.paneFace(profile.light, down, hovered, checked, false)
+    readonly property color trackColor: MaterialTheme.paneOn(fieldColor, trackFace)
+    // The knob carries the color: the theme's own while on, a quiet gray while off.
+    readonly property color thumbColor: checked ? MaterialTheme.controlIconInk(
+        MaterialTheme.safeAccent(palette.highlight, profile.light), trackColor)
+        : MaterialTheme.mix(trackColor, profile.text, .55, 1)
 
     hoverEnabled: true
     palette.highlight: profile.accent
@@ -38,22 +39,19 @@ Basic.Switch {
             border.color: MaterialTheme.controlIconInk(control.palette.highlight, control.fieldColor)
         }
 
-        Rectangle {
+        GlassFace {
             id: track
             anchors.fill: parent
             anchors.leftMargin: 4
             anchors.rightMargin: 4
             anchors.topMargin: 3
             anchors.bottomMargin: 3
+            owner: control
+            focused: false
+            opacity: 1
+            face: control.trackFace
+            light: control.profile.light
             radius: height / 2
-            border.width: control.checked ? 1.5 : 1
-            border.color: control.checked ? control.palette.highlight
-                : MaterialTheme.mix(control.trackColor, control.profile.ink, .42, 1)
-            gradient: Gradient {
-                GradientStop { position: 0; color: MaterialTheme.mix(control.trackColor, control.profile.upper, control.hovered ? .20 : .12, 1) }
-                GradientStop { position: .45; color: control.trackColor }
-                GradientStop { position: 1; color: MaterialTheme.mix(control.trackColor, control.profile.shade, .16, 1) }
-            }
         }
 
         Rectangle {
@@ -81,7 +79,7 @@ Basic.Switch {
 
             Behavior on x {
                 enabled: !control.down && !MaterialTheme.reducedMotion
-                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 230; easing.type: Easing.OutCubic }
             }
         }
 
@@ -89,7 +87,7 @@ Basic.Switch {
             anchors.fill: thumb
             visible: control.checked
             text: "✓"
-            color: MaterialTheme.controlTextInk(control.profile.ink, control.thumbColor)
+            color: MaterialTheme.contrastInk(control.thumbColor)
             font.pixelSize: 10
             font.weight: Font.Bold
             horizontalAlignment: Text.AlignHCenter

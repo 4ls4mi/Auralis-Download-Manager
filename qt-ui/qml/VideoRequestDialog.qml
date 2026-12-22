@@ -244,7 +244,7 @@ Dialog {
                 Accessible.name: qsTr("Subtitle language")
             }
         }
-        CheckBox {
+        GlassCheckBox {
             id: embed
             visible: language.visible && root.hasVideo && (!root.hasAudio || qualityTabs.currentIndex === 0)
             enabled: language.currentIndex > 0

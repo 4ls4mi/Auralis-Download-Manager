@@ -102,7 +102,7 @@ ColumnLayout {
         GlassButton { text: qsTr("Browse…"); enabled: !root.busy; onClicked: chooser.open() }
     }
     FolderDialog { id: chooser; title: qsTr("Choose a category folder"); onAccepted: folder.text = engine.localPath(selectedFolder) }
-    CheckBox { id: remember; text: qsTr("Use the last selected folder for this category"); palette.windowText: root.colors.text }
+    GlassCheckBox { id: remember; text: qsTr("Use the last selected folder for this category"); palette.windowText: root.colors.text }
     RowLayout {
         GlassButton { text: qsTr("Save category"); enabled: !root.busy && folder.text.trim().length > 0; onClicked: root.commit(root.mode) }
         GlassButton { text: qsTr("Cancel edit"); visible: root.mode !== "save"; onClicked: root.select(category.currentIndex) }

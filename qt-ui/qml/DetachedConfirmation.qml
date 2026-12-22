@@ -43,7 +43,7 @@ DetachedDialogWindow {
             wrapMode: Text.Wrap
             color: root.colors.ink
         },
-        CheckBox {
+        GlassCheckBox {
             id: option
             visible: root.showOption
             Layout.fillWidth: true

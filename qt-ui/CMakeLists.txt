@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(AuralisQt VERSION 0.3.113 LANGUAGES CXX)
+project(AuralisQt VERSION 0.3.114 LANGUAGES CXX)
 option(AURALIS_STORE_EDITION "Build the MSIX edition with Store-managed updates" OFF)
 if(AURALIS_STORE_EDITION AND NOT WIN32)
     message(FATAL_ERROR "The Microsoft Store edition requires Windows")
@@ -35,6 +35,8 @@ qt_add_executable(auralis-download-manager WIN32 MACOSX_BUNDLE
     src/Typography.h
     src/WindowOutline.cpp
     src/WindowOutline.h
+    src/WindowsBehind.cpp
+    src/WindowsBehind.h
 )
 
 target_compile_definitions(auralis-download-manager PRIVATE AURALIS_VERSION="${PROJECT_VERSION}")
@@ -63,7 +65,7 @@ if(WIN32)
     set(auralis_original_filename "auralis-download-manager.exe")
     configure_file(src/WindowsIcon.rc.in "${CMAKE_CURRENT_BINARY_DIR}/WindowsIcon.rc" @ONLY)
     target_sources(auralis-download-manager PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/WindowsIcon.rc")
-    target_link_libraries(auralis-download-manager PRIVATE Qt6::WebSockets advapi32 dwmapi gdi32 comctl32 shell32 shlwapi ole32 version)
+    target_link_libraries(auralis-download-manager PRIVATE Qt6::WebSockets windowsapp d3d11 dxgi advapi32 dwmapi gdi32 comctl32 shell32 shlwapi ole32 version)
 
     if(MSVC)
         set(auralis_file_description "Auralis Chrome Setup")
@@ -107,9 +109,10 @@ endif()
 qt_add_shaders(auralis-download-manager "glass_effects"
     PREFIX "/auralis"
     FILES
-        shaders/bubble.frag
+        shaders/glass-progress.frag
         shaders/fractured-grain.frag
         shaders/hyperglass.frag
+        shaders/glass-face.frag
         shaders/hyperglass-field.frag
         shaders/window-outline.vert
         shaders/window-outline.frag

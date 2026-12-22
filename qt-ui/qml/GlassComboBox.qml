@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
+import QtQuick.Window
 
 Basic.ComboBox {
     id: control
@@ -90,16 +91,12 @@ Basic.ComboBox {
                 text: option.text
                 font: option.font
                 verticalAlignment: Text.AlignVCenter
-                color: option.enabled ? control.colors.text : control.colors.muted
+                color: option.enabled ? MaterialTheme.menuColors.ink : MaterialTheme.menuColors.muted
                 elide: Text.ElideRight
             }
         }
-        background: Rectangle {
-            radius: 5
-            color: option.enabled && (option.highlighted || option.hovered)
-                ? MaterialTheme.rgba(control.colors.accent, .23)
-                : "transparent"
-        }
+        // One selection glides between the options (see the list below).
+        background: null
 
         Loader {
             active: option.enabled && control.fontOptionPreview !== null && control.popup.visible && option.hovered
@@ -131,14 +128,56 @@ Basic.ComboBox {
                     font: preview.font
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
-                    color: control.colors.text
+                    color: MaterialTheme.menuColors.ink
                 }
-                background: Rectangle {
-                    radius: 6
-                    color: control.colors.background
-                    border.color: control.colors.divider
+                background: PopupPane { radius: 8 }
+            }
+        }
+    }
+
+    popup: Basic.Popup {
+        y: control.height + 4
+        width: control.width
+        height: Math.min(contentItem.implicitHeight + topPadding + bottomPadding,
+                         (control.Window.window?.height ?? 400) - topMargin - bottomMargin)
+        topMargin: 6
+        bottomMargin: 6
+        padding: 5
+        background: PopupPane { radius: 11 }
+        contentItem: ListView {
+            id: options
+            clip: true
+            implicitHeight: contentHeight
+            model: control.delegateModel
+            currentIndex: control.highlightedIndex
+            highlightFollowsCurrentItem: false
+            highlight: Rectangle {
+                readonly property Item target: options.currentItem
+                readonly property bool gliding: !MaterialTheme.reducedMotion && opacity > .5
+                visible: opacity > 0
+                opacity: target?.enabled ? 1 : 0
+                y: target?.y ?? 0
+                width: options.width
+                height: target?.height ?? 0
+                radius: 8
+                color: MaterialTheme.rgba(MaterialTheme.menuColors.ink, MaterialTheme.palette.light ? .09 : .13)
+                border.width: 1
+                border.color: MaterialTheme.rgba(MaterialTheme.menuColors.ink, .10)
+                Behavior on y {
+                    enabled: gliding
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: MaterialTheme.reducedMotion ? 0 : 120 }
                 }
             }
+            Basic.ScrollIndicator.vertical: Basic.ScrollIndicator {}
+        }
+        enter: Transition {
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: MaterialTheme.reducedMotion ? 0 : 135; easing.type: Easing.OutCubic }
+        }
+        exit: Transition {
+            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: MaterialTheme.reducedMotion ? 0 : 90 }
         }
     }
 
@@ -146,12 +185,15 @@ Basic.ComboBox {
         implicitWidth: 140
         implicitHeight: 36
         GlassSurface { anchors.fill: parent; role: "field" }
-        Rectangle {
+        GlassFace {
             anchors.fill: parent
-            radius: 5
-            color: "transparent"
-            border.color: control.visualFocus || control.hovered ? control.colors.accent : control.colors.divider
-            border.width: control.visualFocus ? 2 : 1
+            owner: control
+            pressed: control.pressed
+            chosen: control.popup.visible
+            face: MaterialTheme.paneFace(control.colors.light, control.pressed, control.hovered, control.popup.visible, false)
+            light: control.colors.light
+            focusColor: control.colors.accent
+            radius: 6
         }
     }
 }

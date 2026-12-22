@@ -463,27 +463,10 @@ AuralisWindow {
         color: root.colors.muted
     }
 
-    component SettingsScrollBar: Basic.ScrollBar {
-        id: grip
-        readonly property color trackColor: MaterialTheme.mix(root.colors.background, root.colors.divider, .40, 1)
-
+    component SettingsScrollBar: GlassScrollBar {
         implicitWidth: 14
-        width: implicitWidth
-        padding: 2
         minimumSize: Math.min(1, 28 / Math.max(28, height - topPadding - bottomPadding))
         interactive: true
-        hoverEnabled: true
-        contentItem: Rectangle {
-            implicitWidth: 10
-            radius: width / 2
-            color: MaterialTheme.controlIconInk(grip.pressed || grip.hovered ? root.colors.accent : root.colors.secondary,
-                grip.trackColor)
-        }
-        background: Rectangle {
-            radius: width / 2
-            color: grip.trackColor
-            border.color: root.colors.divider
-        }
     }
 
     component SettingsViewport: Flickable {
@@ -780,19 +763,13 @@ AuralisWindow {
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
                     }
-                    background: Rectangle {
-                        color: classicTab.face
-                        border.color: classicTab.visualFocus ? root.colors.accent : root.classicTabBorder
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            anchors.margins: 1
-                            anchors.bottomMargin: 0
-                            height: 1
-                            visible: classicTab.selected
-                            color: classicTab.face
-                        }
+                    background: GlassFace {
+                        owner: classicTab
+                        chosen: classicTab.selected
+                        face: MaterialTheme.paneFace(root.colors.light, classicTab.down, classicTab.hovered, classicTab.selected, false)
+                        light: root.colors.light
+                        focusColor: classicTab.ink
+                        radius: 4
                     }
                 }
             }
@@ -830,16 +807,20 @@ AuralisWindow {
                         model: root.destinationSections
                         delegate: GlassButton {
                             id: navigationButton
+                            bare: true
                             required property var modelData
                             required property int index
                             readonly property bool flatSelection: root.wideSweepVisible && highlighted
-                            readonly property color ribbonFace: customTint || engagedFace
+                            // The ribbon is the glass of a chosen button, without a color of its own.
+                            readonly property color ribbonFace: customTint || MaterialTheme.paneOn(neutralSurface,
+                                MaterialTheme.paneFace(root.colors.light, false, false, true, true))
                             readonly property color navigationInk: flatSelection
                                 ? MaterialTheme.controlTextInk(root.colors.sidebarInk || root.colors.text, ribbonFace)
                                 : buttonInk
 
                             Layout.fillWidth: true
-                            text: modelData.name
+                            text: modelData.name.replace(/&/g, "&&")
+                            Accessible.name: modelData.name
                             accent: MaterialTheme.navigationColor(index, root.colors.light)
                             highlighted: root.category === modelData.id && !root.term
                             palette.buttonText: navigationInk

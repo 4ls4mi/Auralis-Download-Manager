@@ -669,6 +669,7 @@ AuralisWindow {
         windowPreferencesReady = true
         synchronizeRows()
         engine.refresh()
+        dressTips()
         if (engine.startHidden && !engine.trayAvailable)
             showMinimized()
     }
@@ -1186,29 +1187,28 @@ AuralisWindow {
         readonly property string assignedColor: MaterialTheme.buttonColorOverride(MaterialTheme.current, accent)
         readonly property color navigationAccent: assignedColor || MaterialTheme.vividControlAccent(MaterialTheme.safeAccent(
             MaterialTheme.forcedAccent || accent, root.fogSlate || root.colors.light), root.colors.light)
-        readonly property var finish: MaterialTheme.buttonFinishes[root.colors.finish]
-        readonly property color pigment: assignedColor || MaterialTheme.controlPigment(navigationAccent, root.colors.secondary, finish.tint)
-        readonly property color baseFace: root.colors.navigationFill || root.colors.background
-        readonly property real idleStrength: MaterialTheme.controlIdleStrength(root.colors, finish)
-        readonly property color idleFace: MaterialTheme.mix(baseFace, pigment, idleStrength, 1)
         readonly property bool emphasized: checked || down || hovered || visualFocus
         // The selected button and its Wide Sweep ribbon share this exact face color.
-        readonly property color selectedFace: assignedColor || MaterialTheme.mix(baseFace, pigment, finish.selected, 1)
+        readonly property color paneFace: MaterialTheme.paneFace(root.colors.light, down, hovered || visualFocus, checked, true)
+        readonly property color selectedFace: assignedColor || MaterialTheme.paneOn(
+            root.wideSweepVisible ? root.wideSweepRailFace : root.colors.roleFaces?.sidebar || root.colors.background,
+            MaterialTheme.paneFace(root.colors.light, false, false, true, true))
         readonly property color face: assignedColor
             ? MaterialTheme.controlHighlight(selectedFace, down, !checked && (hovered || visualFocus))
-            : MaterialTheme.mix(baseFace, pigment, down ? finish.press : hovered || visualFocus ? finish.hover : finish.selected, 1)
-        readonly property real flatTint: down ? .22 : checked ? 0 : hovered || visualFocus ? .16 : idleStrength
+            : MaterialTheme.paneOn(root.colors.roleFaces?.sidebar || root.colors.background, paneFace)
         readonly property color sweepFace: checked
             ? MaterialTheme.mix(root.wideSweepRailFace, selectedFace, wideSweep.surfaceOpacity, 1)
             : root.wideSweepRailFace
         readonly property color actualFace: root.wideSweepVisible
-            ? MaterialTheme.mix(sweepFace, pigment, flatTint, 1)
-            : emphasized ? face : idleFace
+            ? checked ? sweepFace : MaterialTheme.paneOn(sweepFace, paneFace)
+            : face
         readonly property color foreground: MaterialTheme.controlTextInk(root.sidebarInk, actualFace)
 
         hoverEnabled: true
-        leftPadding: root.wideSweepVisible && mirrored ? 24 : 9
-        rightPadding: root.wideSweepVisible && !mirrored ? 24 : 7
+        // Room for the list's scroll bar beside the count.
+        readonly property real barRoom: libraryScrollBar.size < 1 ? 8 : 0
+        leftPadding: root.wideSweepVisible && mirrored ? 24 : mirrored ? 9 + barRoom : 9
+        rightPadding: root.wideSweepVisible && !mirrored ? 24 : mirrored ? 7 : 7 + barRoom
         topPadding: 3
         bottomPadding: 3
         Accessible.selected: checked
@@ -1238,29 +1238,18 @@ AuralisWindow {
                 font.pixelSize: TypographyScale.pixels(11)
             }
         }
-        background: Rectangle {
-            id: libraryFace
+        background: GlassFace {
+            owner: libraryButton
+            // The wide sweep's ribbon carries on from the chosen button, so its face stays flat.
+            presence: 0
+            raised: !root.wideSweepVisible
+            chosen: libraryButton.checked && !root.wideSweepVisible
             radius: root.wideSweepVisible ? 0 : root.materialDashboard ? 8 : 6
-            color: root.wideSweepVisible ? Qt.alpha(libraryButton.pigment, libraryButton.flatTint)
-                : libraryButton.emphasized ? libraryButton.face
-                : Qt.alpha(libraryButton.pigment, libraryButton.idleStrength)
-            border.width: libraryButton.visualFocus ? 2 : root.wideSweepVisible ? 0 : 1
-            border.color: libraryButton.visualFocus ? libraryButton.foreground
-                : Qt.alpha(libraryButton.pigment, .45 + libraryButton.finish.depth * .35)
-
-            ButtonLighting {
-                anchors.fill: parent
-                radius: libraryFace.radius
-                visible: !root.wideSweepVisible
-                enabled: libraryButton.enabled
-                accent: libraryButton.pigment
-                emphasized: libraryButton.emphasized
-                pressed: libraryButton.down
-            }
-
-            Behavior on color {
-                ColorAnimation { duration: MaterialTheme.reducedMotion ? 0 : 120 }
-            }
+            face: root.wideSweepVisible && libraryButton.checked ? "transparent"
+                : libraryButton.assignedColor && libraryButton.emphasized ? libraryButton.face : libraryButton.paneFace
+            tone: libraryButton.assignedColor || "#ffffff"
+            light: root.colors.light
+            focusColor: libraryButton.foreground
         }
     }
 
@@ -1278,16 +1267,16 @@ AuralisWindow {
 
         width: parent ? parent.width : 0
         height: Math.max(19, TypographyScale.pixels(12) + 6)
-        readonly property color face: selected
-            ? root.colors.rowSelectionFill || root.colors.accent : root.colors.roleFaces?.sidebar || root.colors.background
-        readonly property color ink: MaterialTheme.controlTextInk(selected
-            ? root.colors.rowSelectionInk || root.sidebarInk : root.sidebarInk, face)
+        readonly property color face: MaterialTheme.paneOn(root.colors.roleFaces?.sidebar || root.colors.background,
+            MaterialTheme.paneFace(root.colors.light, false, false, selected, true))
+        readonly property color ink: MaterialTheme.controlTextInk(root.sidebarInk, face)
 
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 3 + treeRow.level * 15
             spacing: 0
             Button {
+                id: branchToggle
                 visible: treeRow.level === 0
                 Layout.preferredWidth: 14
                 Layout.fillHeight: true
@@ -1297,7 +1286,16 @@ AuralisWindow {
                 Accessible.name: treeRow.expanded ? qsTr("Collapse %1").arg(treeRow.text)
                     : qsTr("Expand %1").arg(treeRow.text)
                 onClicked: treeRow.toggled()
-                background: null
+                hoverEnabled: true
+                background: GlassFace {
+                    owner: branchToggle
+                    visible: treeRow.branch
+                    presence: 0
+                    raised: false
+                    radius: 4
+                    face: MaterialTheme.paneFace(root.colors.light, branchToggle.down, branchToggle.hovered, false, true)
+                    light: root.colors.light
+                }
                 contentItem: Label {
                     text: parent.text
                     color: root.sidebarInk
@@ -1314,11 +1312,15 @@ AuralisWindow {
                 hoverEnabled: true
                 Accessible.selected: treeRow.selected
                 onClicked: treeRow.activated()
-                background: Rectangle {
-                    color: treeRow.selected ? treeRow.face
-                        : categoryChoice.hovered ? Qt.alpha(root.sidebarInk, .08) : "transparent"
-                    border.width: categoryChoice.visualFocus ? 1 : 0
-                    border.color: treeRow.ink
+                background: GlassFace {
+                    owner: categoryChoice
+                    chosen: treeRow.selected
+                    presence: 0
+                    raised: false
+                    radius: 4
+                    face: MaterialTheme.paneFace(root.colors.light, categoryChoice.down, categoryChoice.hovered, treeRow.selected, true)
+                    light: root.colors.light
+                    focusColor: treeRow.ink
                 }
                 contentItem: RowLayout {
                     spacing: 4
@@ -1342,20 +1344,26 @@ AuralisWindow {
         }
     }
 
-    component LibraryScrollBar: ScrollBar {
-        id: grip
-        implicitWidth: 7
-        padding: 1
-        minimumSize: .08
-        policy: ScrollBar.AsNeeded
-        contentItem: Rectangle {
-            implicitWidth: 5
-            radius: width / 2
-            color: root.colors.secondary
-            opacity: grip.pressed ? .96 : grip.active ? .82 : .58
+    // Every plain tip in the app is one shared tip: give it the pane the other pop-ups have.
+    Component { id: tipPane; PopupPane { radius: 8 } }
+    Component {
+        id: tipText
+        Text {
+            property ToolTip tip
+            text: tip?.text ?? ""
+            font: tip?.font ?? Qt.application.font
+            wrapMode: Text.Wrap
+            color: MaterialTheme.menuColors.ink
         }
-        background: Item {}
     }
+    function dressTips() {
+        const tip = scaledContentItem.ToolTip.toolTip
+        tip.background = tipPane.createObject(tip)
+        tip.contentItem = tipText.createObject(tip, {tip: tip})
+        tip.padding = 9
+    }
+
+    component LibraryScrollBar: GlassScrollBar {}
 
     component CommandMenuButton: AppMenuButton {
         property string symbol: ""
@@ -1500,9 +1508,9 @@ AuralisWindow {
                         id: donationButton
                         objectName: "mainDonatePatreon"
                         action: settingsWindow.donationAction
+                        bare: true
                         Layout.preferredWidth: root.classicLayout ? 25 : 35
                         Layout.preferredHeight: root.classicLayout ? 21 : 30
-                        padding: root.classicLayout ? 1 : 3
                         topPadding: 0
                         bottomPadding: 0
                         leftPadding: 0
@@ -1522,7 +1530,7 @@ AuralisWindow {
                                 height: 18
                                 symbol: "support"
                                 solid: true
-                                ink: donationButton.buttonInk
+                                ink: donationButton.iconInk
                                 surface: donationButton.faceColor
                             }
                         }
@@ -1736,7 +1744,7 @@ AuralisWindow {
                             AppMenuItem { text: compactButton.viewLabel; onTriggered: root.toggleCompactView() }
                             MenuRule {}
                             AppMenuItem { symbol: "settings"; text: qsTr("Appearance"); onTriggered: settingsWindow.showCategory("Appearance") }
-                            AppMenuItem { symbol: "settings"; text: qsTr("Display & fonts"); onTriggered: settingsWindow.showCategory("Display") }
+                            AppMenuItem { symbol: "settings"; text: qsTr("Display & fonts").replace("&", "&&"); onTriggered: settingsWindow.showCategory("Display") }
                             AppMenuItem {
                                 objectName: "appearanceHintMenuItem"
                                 text: qsTr("Customization hint")
@@ -1769,7 +1777,7 @@ AuralisWindow {
                                 checked: settingsWindow.automaticUpdateInstall
                                 onTriggered: settingsWindow.setAutomaticUpdateInstall(checked)
                             }
-                            AppMenuItem { symbol: "details"; text: qsTr("Updates & about"); onTriggered: settingsWindow.showCategory("Updates") }
+                            AppMenuItem { symbol: "details"; text: qsTr("Updates & about").replace("&", "&&"); onTriggered: settingsWindow.showCategory("Updates") }
                             AppMenuItem { symbol: "details"; text: qsTr("Project guide"); onTriggered: Qt.openUrlExternally("https://github.com/4ls4mi/Auralis-Download-Manager#guides-and-recovery") }
                             AppMenuItem { visible: root.compactView; symbol: "support"; action: settingsWindow.donationAction }
                         }
@@ -1832,6 +1840,7 @@ AuralisWindow {
                                 : root.compact ? 41 : 54
                             Layout.preferredHeight: root.compactView ? 30 : root.fogSlate ? 39 : 36
                             action: modelData.command
+                            bare: !showLabel
                             filled: (root.workspaceToolbar && primaryCommand) || fogResume
                             leftPadding: showLabel ? 13 : 4
                             rightPadding: leftPadding
@@ -1902,13 +1911,13 @@ AuralisWindow {
                             text: modelData.label
                             hoverEnabled: true
                             padding: 2
-                            background: Rectangle {
-                                color: classicTool.down ? root.colors.mdm?.toolbarPressed || root.colors.mdm?.buttonPressed || root.colors.divider
-                                    : classicTool.hovered || classicTool.visualFocus
-                                        ? root.colors.mdm?.toolbarHot || root.colors.mdm?.buttonHot || root.colors.background : "transparent"
-                                border.width: classicTool.visualFocus ? 1 : 0
-                                border.color: root.colors.mdm?.focusRing || root.colors.accent
-                                radius: Math.min(3, root.colors.radius)
+                            background: GlassFace {
+                                owner: classicTool
+                                presence: 0
+                                face: MaterialTheme.paneFace(root.colors.light, classicTool.down, classicTool.hovered || classicTool.visualFocus, false, true)
+                                light: root.colors.light
+                                focusColor: root.colors.mdm?.focusRing || root.colors.accent
+                                radius: 6
                             }
                             contentItem: ColumnLayout {
                                 spacing: 3
@@ -2028,11 +2037,21 @@ AuralisWindow {
                 ScrollView {
                     id: libraryScroll
                     anchors.fill: parent
+                    HoverHandler { id: libraryHover }
                     anchors.bottomMargin: sideMenuDock.visible ? sideMenuDock.height + 6 : 0
                     clip: true
                     contentWidth: availableWidth
                     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                    ScrollBar.vertical: LibraryScrollBar {}
+                    // A scroll view does not place a bar that replaces its own.
+                    ScrollBar.vertical: LibraryScrollBar {
+                        id: libraryScrollBar
+                        parent: libraryScroll
+                        // It would cut across the ribbon, so there it only comes with the pointer.
+                        opacity: !root.wideSweepVisible || libraryHover.hovered || active ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: MaterialTheme.reducedMotion ? 0 : 190 } }
+                        x: libraryScroll.mirrored ? 0 : libraryScroll.width - width
+                        height: libraryScroll.availableHeight
+                    }
                     Column {
                         id: libraryRows
                         width: libraryScroll.availableWidth
@@ -2117,13 +2136,22 @@ AuralisWindow {
                                     font.pixelSize: TypographyScale.pixels(11)
                                 }
                                 Button {
+                                    id: hideCategories
                                     Layout.preferredWidth: 19
                                     Layout.fillHeight: true
                                     text: "×"
                                     padding: 0
                                     Accessible.name: qsTr("Hide categories")
                                     onClicked: root.showSidebar = false
-                                    background: null
+                                    hoverEnabled: true
+                                    background: GlassFace {
+                                        owner: hideCategories
+                                        presence: 0
+                                        raised: false
+                                        radius: 4
+                                        face: MaterialTheme.paneFace(root.colors.light, hideCategories.down, hideCategories.hovered, false, true)
+                                        light: root.colors.light
+                                    }
                                 }
                             }
                             Rectangle { width: parent.width; height: 1; color: root.colors.divider }
@@ -2432,7 +2460,7 @@ AuralisWindow {
                             anchors.leftMargin: 11
                             anchors.rightMargin: 11 + root.listGutter
                             spacing: 9
-                            CheckBox {
+                            GlassCheckBox {
                                 objectName: "selectVisibleDownloads"
                                 focusPolicy: Qt.TabFocus
                                 Layout.preferredWidth: 24
@@ -2566,7 +2594,7 @@ AuralisWindow {
                                 ctx.stroke()
                             }
                         }
-                        ScrollBar.horizontal: ScrollBar {
+                        ScrollBar.horizontal: GlassScrollBar {
                             policy: root.classicLayout ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }
                         TapHandler {
@@ -2865,7 +2893,8 @@ AuralisWindow {
                     Accessible.name: qsTr("Hide customization hint")
                     Layout.preferredWidth: 24
                     Layout.preferredHeight: 24
-                    padding: 1
+                    horizontalPadding: 1
+                    verticalPadding: 1
                     onClicked: windowPreferences.classicAppearanceHintDismissed = true
                 }
             }

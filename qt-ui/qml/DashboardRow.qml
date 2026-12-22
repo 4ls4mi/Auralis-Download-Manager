@@ -81,6 +81,7 @@ Item {
                 : Qt.alpha(row.colors.accent, row.colors.light ? .22 : .20))
             : pointer.containsMouse ? Qt.alpha(row.studioChrome ? row.colors.ink : row.colors.accent,
                                                row.studioChrome ? .055 : .11) : "transparent"
+        Behavior on color { ColorAnimation { duration: MaterialTheme.reducedMotion ? 0 : 170; easing.type: Easing.OutCubic } }
         border.width: row.cursorFocused || (row.chosen && !row.studioChrome) ? 1 : 0
         border.color: row.studioChrome ? row.colors.menuRail || row.colors.accent
             : Qt.alpha(row.colors.accent, row.cursorFocused ? .9 : .66)
@@ -134,7 +135,7 @@ Item {
         anchors.rightMargin: 11
         spacing: 9
 
-        CheckBox {
+        GlassCheckBox {
             objectName: "downloadRowCheckBox"
             Layout.preferredWidth: 24
             Layout.preferredHeight: 27
@@ -228,6 +229,7 @@ Item {
                     baseHeight: row.compactView ? 14 : 22
                     value: row.progress
                     transferState: row.transferState
+                    streams: row.torrent ? [] : TransferData.streams(row.telemetry?.segments, row.telemetry?.total)
                     animated: row.transferring && row.animationsAllowed
                     animationStyle: WindowAppearance.progressAnimation
                     shape: WindowAppearance.progressShape === "material"

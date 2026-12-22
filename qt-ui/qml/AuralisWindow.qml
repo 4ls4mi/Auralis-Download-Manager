@@ -55,6 +55,14 @@ ApplicationWindow {
     property int glassRevision: 0
     readonly property Image glassPicture: hyperGlass ? glassPictureSource : null
     readonly property bool glassReady: hyperGlass && glassPictureSource.status === Image.Ready
+    // The other apps behind this window, drawn over the desktop picture. Menus and other pop-ups
+    // keep to the desktop picture alone.
+    readonly property bool readsBehind: hyperGlass && MaterialTheme.hyperGlass.otherApps
+        && typeof windowsBehind !== "undefined" && windowsBehind.supported
+    readonly property bool followsBehind: readsBehind && glassFollowing
+    property int behindRevision: 0
+    property rect behindRect: Qt.rect(0, 0, 0, 0)
+    readonly property Image behindPicture: behindPictureSource.status === Image.Ready ? behindPictureSource : null
     // The client area's origin on the virtual desktop, in physical pixels, and its pixel ratio.
     property real glassX: 0
     property real glassY: 0
@@ -127,7 +135,25 @@ ApplicationWindow {
     onHyperGlassChanged: refreshGlassPlacement()
     onGlassFrozenChanged: refreshGlassPlacement()
     onGlassFollowingChanged: if (typeof desktopPicture !== "undefined") desktopPicture.follow(window, glassFollowing)
-    Component.onDestruction: if (typeof desktopPicture !== "undefined") desktopPicture.follow(window, false)
+    onFollowsBehindChanged: if (typeof windowsBehind !== "undefined") windowsBehind.follow(window, followsBehind)
+    onReadsBehindChanged: if (!readsBehind) behindRect = Qt.rect(0, 0, 0, 0)
+    Component.onDestruction: {
+        if (typeof desktopPicture !== "undefined")
+            desktopPicture.follow(window, false)
+        if (typeof windowsBehind !== "undefined")
+            windowsBehind.follow(window, false)
+    }
+
+    Connections {
+        target: typeof windowsBehind !== "undefined" ? windowsBehind : null
+        enabled: window.followsBehind
+        function onPictureChanged(target, revision, rect) {
+            if (target !== window)
+                return
+            window.behindRevision = revision
+            window.behindRect = rect
+        }
+    }
 
     Binding {
         target: window
@@ -146,6 +172,8 @@ ApplicationWindow {
         scheduleFrameShapeRefresh()
         if (glassFollowing && typeof desktopPicture !== "undefined")
             desktopPicture.follow(window, true)
+        if (followsBehind)
+            windowsBehind.follow(window, true)
     }
     onFrameCornerMaskChanged: scheduleFrameShapeRefresh()
     onFrameCornerRadiusChanged: scheduleFrameShapeRefresh()
@@ -179,6 +207,16 @@ ApplicationWindow {
         mipmap: true
         smooth: true
         source: window.hyperGlass ? "image://auralis-desktop/" + window.glassRevision : ""
+    }
+    Image {
+        id: behindPictureSource
+        parent: window.contentItem
+        visible: false
+        cache: false
+        mipmap: true
+        smooth: true
+        source: window.readsBehind && window.behindRect.width > 0
+            ? "image://auralis-behind/" + windowsBehind.key(window) + "/" + window.behindRevision : ""
     }
 
     Binding on font {

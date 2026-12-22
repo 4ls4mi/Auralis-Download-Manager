@@ -4,11 +4,13 @@ import QtQuick.Controls
 ToolTip {
     id: tip
 
+    padding: 9
     contentItem: Text {
         text: tip.text
         textFormat: Text.PlainText
         font: tip.font
         wrapMode: Text.Wrap
-        color: tip.palette.toolTipText
+        color: MaterialTheme.menuColors.ink
     }
+    background: PopupPane { radius: 8 }
 }

@@ -287,6 +287,7 @@ Item {
         anchors.fill: parent
         active: surface.glassPane
         sourceComponent: HyperGlass {
+            desktopOnly: true
             cornerRadius: Math.max(8, Math.min(16, surface.profile.radius))
             surface: surface.profile.background
             ink: surface.profile.ink

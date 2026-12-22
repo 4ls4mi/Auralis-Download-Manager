@@ -102,7 +102,7 @@ QtObject {
     // Its levels run 0 to 100.
     readonly property var defaultHyperGlass: ({
         structure: "fractured", body: "plate", frost: 30, tint: 25, refraction: 75, saturation: 60, wash: 10,
-        flatWhenMaximized: true, freezeInBackground: false
+        flatWhenMaximized: true, freezeInBackground: false, otherApps: true
     })
     readonly property var hyperGlassLevels: ["frost", "tint", "refraction", "saturation", "wash"]
     readonly property var hyperGlassStructures: [
@@ -185,6 +185,7 @@ QtObject {
             ? source.flatWhenMaximized : base.flatWhenMaximized
         result.freezeInBackground = typeof source.freezeInBackground === "boolean"
             ? source.freezeInBackground : base.freezeInBackground
+        result.otherApps = typeof source.otherApps === "boolean" ? source.otherApps : base.otherApps
         return result
     }
 
@@ -208,27 +209,10 @@ QtObject {
     property string progressPalette: "material"
     property string connectionPalette: "material"
     property string graphPalette: "material"
-    property int visibleButtonLights: 0
-    property real buttonLightPhase: 0
-    // Button glints and icon lifts play while someone uses Auralis and rest a few seconds after
+    // Icon lifts play while someone uses Auralis and rest a few seconds after
     // the last input. Any running animation redraws the whole window every frame.
     readonly property bool decorativeMotion: !reducedMotion
         && (typeof inputActivity === "undefined" || !inputActivity || inputActivity.recent)
-
-    property Timer buttonLightClock: Timer {
-        property double lastTick: 0
-        interval: 40
-        repeat: true
-        running: theme.visibleButtonLights > 0 && theme.decorativeMotion
-        onRunningChanged: lastTick = Date.now()
-        // Move on from where the glint rested, so it never jumps when motion resumes.
-        onTriggered: {
-            const now = Date.now()
-            theme.buttonLightPhase = (theme.buttonLightPhase
-                + Math.min(now - lastTick, 100) / 5200 * Math.PI * 2) % (Math.PI * 2)
-            lastTick = now
-        }
-    }
 
     readonly property var buttonFinishes: ({
         matte: {idle: .25, hover: .77, press: .49, selected: .66, tint: .10, opacity: .92,
@@ -813,6 +797,21 @@ QtObject {
                 return actionButtonRoles[symbol];
         }
         return "accent";
+    }
+
+    // The glass behind a button has no color of its own: milky in light themes, smoked in dark ones.
+    // A bare button shows it only under the pointer, while pressed or when chosen.
+    function paneFace(light, pressed, hovered, chosen, bare) {
+        if (light)
+            return pressed ? rgba("#e3e8f3", .78) : chosen ? rgba("#ffffff", hovered ? .94 : .86)
+                : rgba("#ffffff", hovered ? .70 : bare ? 0 : .46);
+        return pressed ? rgba("#646a7c", .50) : chosen ? rgba("#838a9e", hovered ? .70 : .58)
+            : rgba("#7d8498", hovered ? .48 : bare ? 0 : .30);
+    }
+
+    // What that glass looks like on a surface, to pick readable inks.
+    function paneOn(surface, face) {
+        return mix(surface, face, face.a, 1);
     }
 
     function buttonColorOverride(material, fallback, role = "") {

@@ -238,7 +238,7 @@ ColumnLayout {
 
         Repeater {
             model: root.weekdays
-            delegate: CheckBox {
+            delegate: GlassCheckBox {
                 required property int index
                 required property string modelData
                 text: modelData
@@ -262,7 +262,7 @@ ColumnLayout {
             {key: "exit_when_done", text: qsTr("Exit Auralis when done")},
             {key: "force_close", text: qsTr("Force applications to close. Unsaved work may be lost.")}
         ]
-        delegate: CheckBox {
+        delegate: GlassCheckBox {
             required property var modelData
             visible: Boolean(root.draft) && (modelData.key !== "force_close" || Boolean(root.draft.schedule.turn_off))
             enabled: !root.working

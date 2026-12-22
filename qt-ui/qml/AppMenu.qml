@@ -9,8 +9,8 @@ Basic.Menu {
     id: menu
 
     readonly property var colors: MaterialTheme.menuColors
-    // In a HyperGlass window the menu is a pane of the same glass, and one selection glides from
-    // item to item instead of each item lighting up on its own.
+    // In a HyperGlass window the menu is a pane of the same glass. In every theme one selection
+    // glides from item to item instead of each item lighting up on its own.
     readonly property bool glass: menuSurface.hostWindow?.hyperGlass === true
 
     popupType: Popup.Item
@@ -42,7 +42,7 @@ Basic.Menu {
             id: glidingSelection
 
             readonly property AppMenuItem target: menuList.currentItem as AppMenuItem
-            readonly property bool shown: menu.glass && target !== null && target.visible && target.height > 0
+            readonly property bool shown: target !== null && target.visible && target.height > 0
                 && target.enabled && (target.highlighted || target.hovered || target.activeFocus)
             readonly property bool gliding: !MaterialTheme.reducedMotion && opacity > .5
             // The edge in front leads and the one behind follows, so the selection stretches a
@@ -76,7 +76,6 @@ Basic.Menu {
                 NumberAnimation { duration: glidingSelection.downward ? 140 : 210; easing.type: Easing.OutCubic }
             }
 
-            visible: menu.glass
             x: 0
             y: upperEdge
             width: menuList.width
@@ -135,6 +134,7 @@ Basic.Menu {
             anchors.fill: parent
             active: menu.glass
             sourceComponent: HyperGlass {
+                desktopOnly: true
                 cornerRadius: 12
                 surface: MaterialTheme.palette.background
                 ink: menu.colors.ink

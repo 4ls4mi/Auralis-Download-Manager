@@ -127,7 +127,7 @@ ColumnLayout {
         Repeater {
             model: root.browserCapture ? root.field.captureBrowsers || [] : []
 
-            delegate: CheckBox {
+            delegate: GlassCheckBox {
                 required property var modelData
                 objectName: "browserCapture:" + modelData.name
                 Layout.fillWidth: true
@@ -572,7 +572,7 @@ ColumnLayout {
 
                             Component {
                                 id: rowCheck
-                                CheckBox {
+                                GlassCheckBox {
                                     text: cell.modelData.label
                                     checked: Boolean(cell.entry)
                                     palette.windowText: root.colors.text
@@ -677,7 +677,7 @@ ColumnLayout {
     Component {
         id: regionalControl
         ColumnLayout {
-            CheckBox {
+            GlassCheckBox {
                 text: qsTr("Use custom date and time format")
                 checked: Boolean(root.regional.custom)
                 onToggled: root.regional = Object.assign({}, root.regional, {custom: checked})
@@ -690,7 +690,7 @@ ColumnLayout {
                 Accessible.name: qsTr("Date order")
                 onActivated: index => root.regional = Object.assign({}, root.regional, {order: ["dmy", "mdy", "ymd"][index]})
             }
-            CheckBox {
+            GlassCheckBox {
                 text: qsTr("24-hour clock")
                 enabled: root.regional.custom
                 checked: Boolean(root.regional.clock24)

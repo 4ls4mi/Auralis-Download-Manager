@@ -63,18 +63,22 @@ Basic.Slider {
             radius: width / 2
         }
 
-        Rectangle {
+        GlassFace {
             anchors.centerIn: parent
-            width: control.pressed ? 17 : control.hovered ? 21 : 19
+            width: control.pressed ? 18 : control.hovered ? 22 : 20
             height: width
             radius: width / 2
-            color: control.thumbColor
-            border.width: 2
-            border.color: control.fillColor
+            usable: control.enabled
+            opacity: 1
+            hovered: control.hovered
+            pressed: control.pressed
+            chosen: true
+            face: control.profile.light ? "#ffffff" : "#d9deea"
+            light: control.profile.light
 
             Behavior on width {
                 enabled: !MaterialTheme.reducedMotion
-                NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
             }
         }
     }

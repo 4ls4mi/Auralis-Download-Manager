@@ -39,9 +39,13 @@ Canvas {
             return
         const ctx = getContext("2d")
         const columns = Math.floor(width) - 2
-        ctx.fillStyle = colors.segmentBorder
-        ctx.fillRect(0, 0, width, height)
-        paintBands(ctx, colors.segmentMissing, 1, columns)
+        const radius = Math.min(4, height / 3)
+        ctx.reset()
+        ctx.save()
+        ctx.beginPath()
+        ctx.roundedRect(.5, .5, width - 1, height - 1, radius, radius)
+        ctx.clip()
+        paintBands(ctx, colors.segmentMissing, 0, width)
         if (totalBytes > 0) {
             // A segment's cursor is the first byte that has not arrived.
             for (const segment of segments) {
@@ -51,15 +55,30 @@ Canvas {
                     continue
                 const first = Math.floor(start * columns / totalBytes)
                 const end = Math.floor(cursor * columns / totalBytes)
-                if (end > first + 1)
+                if (end > first + 1) {
                     paintBands(ctx, colors.segmentDone, first + 2, end - first - 1)
+                    // The part being written ends in a lit edge.
+                    if (cursor < Number(segment.end)) {
+                        ctx.fillStyle = MaterialTheme.rgba("#ffffff", .55)
+                        ctx.fillRect(end, 0, 1, height)
+                    }
+                }
                 paintBands(ctx, colors.segmentStart, first + 1, 1)
             }
         }
-        ctx.fillStyle = colors.segmentCorner
-        ctx.fillRect(0, 0, 1, 1)
-        ctx.fillRect(width - 1, 0, 1, 1)
-        ctx.fillRect(0, height - 1, 1, 1)
-        ctx.fillRect(width - 1, height - 1, 1, 1)
+        // The glass over the map: lit from above, a shade below, a glint under the upper rim.
+        const glass = ctx.createLinearGradient(0, 0, 0, height)
+        glass.addColorStop(0, MaterialTheme.rgba("#ffffff", .34))
+        glass.addColorStop(.42, MaterialTheme.rgba("#ffffff", .07))
+        glass.addColorStop(.55, MaterialTheme.rgba("#000000", 0))
+        glass.addColorStop(1, MaterialTheme.rgba("#000000", .20))
+        ctx.fillStyle = glass
+        ctx.fillRect(0, 0, width, height)
+        ctx.restore()
+        ctx.beginPath()
+        ctx.roundedRect(.5, .5, width - 1, height - 1, radius, radius)
+        ctx.lineWidth = 1
+        ctx.strokeStyle = colors.segmentBorder
+        ctx.stroke()
     }
 }
