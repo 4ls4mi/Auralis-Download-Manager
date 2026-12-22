@@ -1,6 +1,6 @@
 [package]
 name = "auralis-qt-engine"
-version = "0.3.112"
+version = "0.3.113"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

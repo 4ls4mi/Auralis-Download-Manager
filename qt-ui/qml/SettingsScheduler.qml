@@ -145,7 +145,7 @@ ColumnLayout {
         rowSpacing: 8
 
         Label { text: qsTr("Simultaneous downloads"); color: root.colors.text }
-        SpinBox {
+        GlassSpinBox {
             id: simultaneous
             font.family: root.Window.window?.numeralInputFamily?.() || ""
             Layout.fillWidth: true

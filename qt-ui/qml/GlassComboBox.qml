@@ -28,8 +28,11 @@ Basic.ComboBox {
     palette.mid: colors.divider
 
     contentItem: TextInput {
-        leftPadding: control.mirrored ? 0 : 10
-        rightPadding: control.mirrored ? 10 : 0
+        // Clear of the arrow, which the style's own padding only partly makes room for. The
+        // text starts at the reading side even when its letters run the other way.
+        leftPadding: 10
+        rightPadding: 10
+        horizontalAlignment: TextInput.AlignLeft
         text: control.editable ? control.editText : control.displayText
         color: control.enabled ? control.colors.text : control.colors.muted
         verticalAlignment: TextInput.AlignVCenter

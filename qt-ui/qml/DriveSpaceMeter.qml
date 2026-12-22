@@ -1,91 +1,107 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
-// The destination partition as one glass bar: the space already used, the space this
-// download will take, and what stays free afterwards.
+// The destination drive as a row of small lit cells: the space already used runs through the
+// theme's two colors, the space this download takes is lit on top of it, and free cells stay
+// dark. The cells fill once when the drive is known, then rest.
 Item {
     id: meter
 
     property real capacity: 0
     property real available: 0
     property real incoming: 0
-    property color usedColor: "#8a93a8"
-    property color incomingColor: "#7c6cff"
+    property color usedColor: "#7c6cff"
+    property color usedEndColor: "#e06cff"
+    property color incomingColor: "#62f0b4"
     property color warningColor: "#ff6b8b"
     property color trackColor: "#20242f"
     readonly property bool known: capacity > 0 && available >= 0
     readonly property bool fits: incoming <= available
     readonly property real usedShare: known ? Math.max(0, Math.min(1, (capacity - available) / capacity)) : 0
     readonly property real incomingShare: known ? Math.max(0, Math.min(1 - usedShare, incoming / capacity)) : 0
-    implicitHeight: 14
 
-    Rectangle {
-        id: track
+    readonly property int gap: 2
+    readonly property int cells: Math.max(8, Math.min(32, Math.floor((width + gap) / 7)))
+    readonly property real cellWidth: Math.max(1, (width - gap * (cells - 1)) / cells)
+    // A small download on a large drive still shows, as at least a third of one cell.
+    readonly property real arrivingCells: incoming > 0 && known ? Math.max(.34, incomingShare * cells) : 0
+    readonly property real usedCells: Math.min(usedShare * cells, cells - arrivingCells)
+    readonly property bool moves: visible && !MaterialTheme.reducedMotion
+    property real reveal: 1
+    implicitHeight: 16
+
+    function fill() {
+        entrance.stop()
+        reveal = 1
+        if (known && moves)
+            entrance.start()
+    }
+    onKnownChanged: fill()
+    onVisibleChanged: fill()
+    Component.onCompleted: fill()
+
+    NumberAnimation {
+        id: entrance
+        target: meter
+        property: "reveal"
+        from: 0
+        to: 1
+        duration: 750
+        easing.type: Easing.OutCubic
+    }
+
+    Row {
         anchors.fill: parent
-        radius: height / 2
-        color: meter.trackColor
-        border.color: MaterialTheme.rgba("#000000", .35)
-        border.width: 1
-        clip: true
+        spacing: meter.gap
+        Repeater {
+            model: meter.cells
+            Rectangle {
+                id: cell
+                required property int index
+                readonly property real lit: meter.reveal * meter.cells
+                readonly property real used: Math.max(0, Math.min(1, Math.min(meter.usedCells, lit) - index))
+                readonly property real reached: Math.max(0, Math.min(1, Math.min(meter.usedCells + meter.arrivingCells, lit) - index))
+                readonly property color tone: MaterialTheme.mix(meter.usedColor, meter.usedEndColor, index / Math.max(1, meter.cells - 1), 1)
+                readonly property color arrivingTone: meter.fits ? meter.incomingColor : meter.warningColor
+                width: meter.cellWidth
+                height: meter.height
+                radius: Math.min(2.5, width / 2)
+                color: meter.trackColor
 
-        // Recessed track: a dark upper lip and a faint lower reflection.
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: parent.height * .45
-            radius: parent.radius
-            gradient: Gradient {
-                GradientStop { position: 0; color: MaterialTheme.rgba("#000000", .35) }
-                GradientStop { position: 1; color: MaterialTheme.rgba("#000000", 0) }
+                // The light the arriving cell throws on its neighbours.
+                Rectangle {
+                    visible: arriving.visible
+                    anchors.fill: arriving
+                    anchors.margins: -2
+                    radius: cell.radius + 2
+                    color: MaterialTheme.rgba(cell.arrivingTone, .32)
+                }
+                Rectangle {
+                    id: arriving
+                    visible: cell.reached > cell.used
+                    width: parent.width
+                    height: parent.height * cell.reached
+                    y: parent.height - height
+                    radius: cell.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: MaterialTheme.mix(cell.arrivingTone, "#ffffff", .45, 1) }
+                        GradientStop { position: 1; color: cell.arrivingTone }
+                    }
+                }
+                Rectangle {
+                    visible: cell.used > 0
+                    width: parent.width
+                    height: parent.height * cell.used
+                    y: parent.height - height
+                    radius: cell.radius
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: MaterialTheme.mix(cell.tone, "#ffffff", .34, 1) }
+                        GradientStop { position: .45; color: cell.tone }
+                        GradientStop { position: 1; color: MaterialTheme.mix(cell.tone, "#000000", .28, 1) }
+                    }
+                }
             }
-        }
-
-        Rectangle {
-            id: used
-            x: 1
-            y: 1
-            height: parent.height - 2
-            width: Math.max(0, (parent.width - 2) * meter.usedShare)
-            radius: height / 2
-            visible: width > 0
-            gradient: Gradient {
-                GradientStop { position: 0; color: MaterialTheme.mix(meter.usedColor, "#ffffff", .30, 1) }
-                GradientStop { position: .5; color: meter.usedColor }
-                GradientStop { position: 1; color: MaterialTheme.mix(meter.usedColor, "#000000", .35, 1) }
-            }
-        }
-
-        Rectangle {
-            id: arriving
-            x: Math.max(1, used.x + used.width - height / 2)
-            y: 1
-            height: parent.height - 2
-            width: meter.incomingShare > 0 ? Math.max(height, (parent.width - 2) * meter.incomingShare + height / 2) : 0
-            radius: height / 2
-            visible: width > 0
-            readonly property color tone: meter.fits ? meter.incomingColor : meter.warningColor
-            gradient: Gradient {
-                GradientStop { position: 0; color: MaterialTheme.mix(arriving.tone, "#ffffff", .38, 1) }
-                GradientStop { position: .5; color: arriving.tone }
-                GradientStop { position: 1; color: MaterialTheme.mix(arriving.tone, "#000000", .30, 1) }
-            }
-            SequentialAnimation on opacity {
-                running: !meter.fits && meter.visible && !MaterialTheme.reducedMotion
-                loops: Animation.Infinite
-                NumberAnimation { to: .55; duration: 650; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1; duration: 650; easing.type: Easing.InOutSine }
-                onRunningChanged: if (!running) arriving.opacity = 1
-            }
-        }
-
-        // A thin specular line across the whole bar sells the glass.
-        Rectangle {
-            x: parent.radius * .6
-            y: 2
-            width: parent.width - parent.radius * 1.2
-            height: 1
-            radius: .5
-            color: MaterialTheme.rgba("#ffffff", .28)
         }
     }
 }

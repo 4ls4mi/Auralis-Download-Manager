@@ -477,6 +477,9 @@ AuralisWindow {
     header: ColumnLayout {
         spacing: root.acrylicMode ? 7 : 3
         ToolBar {
+            // Brand left and window buttons right in every language, as in the main window.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             Layout.fillWidth: true
             padding: 0
             leftPadding: root.outerPanelInset + (root.classicFullView ? 3 : 8)
@@ -513,6 +516,7 @@ AuralisWindow {
                         anchors.leftMargin: 8
                         anchors.right: parent.right
                         verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: Text.AlignLeft
                         text: root.title
                         textFormat: Text.PlainText
                         elide: Text.ElideMiddle

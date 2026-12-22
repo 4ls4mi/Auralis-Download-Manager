@@ -536,6 +536,9 @@ AuralisWindow {
         id: headerStack
         spacing: root.acrylicMode ? 5 : 0
         ToolBar {
+            // Brand left and window buttons right in every language, as in the main window.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             Layout.fillWidth: true
             padding: 0
             leftInset: root.classicLayout || root.roundedFrame ? 0 : 8
@@ -570,6 +573,7 @@ AuralisWindow {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.title
+                        horizontalAlignment: Text.AlignLeft
                         elide: Text.ElideRight
                         font.weight: root.classicLayout ? Font.Normal : Font.DemiBold
                         font.pixelSize: root.classicLayout ? TypographyScale.pixels(12) : root.font.pixelSize

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(AuralisQt VERSION 0.3.112 LANGUAGES CXX)
+project(AuralisQt VERSION 0.3.113 LANGUAGES CXX)
 option(AURALIS_STORE_EDITION "Build the MSIX edition with Store-managed updates" OFF)
 if(AURALIS_STORE_EDITION AND NOT WIN32)
     message(FATAL_ERROR "The Microsoft Store edition requires Windows")
@@ -23,6 +23,8 @@ qt_add_executable(auralis-download-manager WIN32 MACOSX_BUNDLE
     src/Engine.h
     src/FrameResize.cpp
     src/FrameResize.h
+    src/GlassMenu.cpp
+    src/GlassMenu.h
     src/InputActivity.cpp
     src/InputActivity.h
     src/LocalFiles.cpp

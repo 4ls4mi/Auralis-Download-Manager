@@ -105,7 +105,7 @@ Dialog {
                 Accessible.name: qsTr("To")
                 onTextChanged: root.preview = null
             }
-            SpinBox {
+            GlassSpinBox {
                 id: digits
                 from: 1
                 to: 10

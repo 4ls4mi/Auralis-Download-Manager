@@ -127,6 +127,9 @@ AuralisWindow {
     }
 
     header: Item {
+        // Brand left and window buttons right in every language, as in the main window.
+        LayoutMirroring.enabled: false
+        LayoutMirroring.childrenInherit: true
         implicitHeight: Math.max(dialogBrand.implicitHeight, heading.implicitHeight,
                                  controls.visible ? controls.implicitHeight : minimalCaption.visible ? minimalCaption.implicitHeight : 0)
                                  + (root.framelessCaption ? 26 : 20)
@@ -156,6 +159,7 @@ AuralisWindow {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             text: root.title
+            horizontalAlignment: Text.AlignLeft
             color: root.colors.titleInk || root.colors.ink
             font.family: root.fontFamilyForText(text)
             font.bold: true

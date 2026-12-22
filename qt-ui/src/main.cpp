@@ -1,5 +1,6 @@
 #include "DesktopGlass.h"
 #include "Engine.h"
+#include "GlassMenu.h"
 #include "InputActivity.h"
 #include "Smoke.h"
 #include "Typography.h"
@@ -124,7 +125,44 @@ void setTrayPopupFrame(QMenu &menu, const QPalette &palette)
     }
 }
 
-void styleTrayPopup(QMenu &menu, const QObject *materialTheme)
+// The tray's menu and its submenus as panes of HyperGlass, with the levels the windows' glass has.
+void setTrayPopupGlass(QMenu &menu, DesktopGlass *glass, const GlassLook &look)
+{
+    if (auto *pane = qobject_cast<GlassMenu *>(&menu))
+        pane->setGlass(glass, look);
+    for (auto *action : menu.actions()) {
+        if (auto *submenu = action->menu())
+            setTrayPopupGlass(*submenu, glass, look);
+    }
+}
+
+GlassLook trayGlassLook(QObject *materialTheme, const QVariantMap &profile, const QColor &ink, const QColor &muted)
+{
+    const auto settings = qmlValue(materialTheme, "hyperGlass").toMap();
+    const auto level = [&settings](const char *key, int fallback) {
+        return std::clamp(settings.value(QString::fromLatin1(key), fallback).toInt(), 0, 100) / 100.;
+    };
+    GlassLook look;
+    look.dark = !profile.value(QStringLiteral("light")).toBool();
+    look.frost = level("frost", 30);
+    look.refraction = level("refraction", 75);
+    look.saturation = level("saturation", 60);
+    look.tintAmount = level("tint", 25) * .55;
+    look.washAmount = level("wash", 10) * .85;
+    look.tint = mixTrayColor(trayColor(profile, "accent", QColor("#7c6cff")), look.dark ? Qt::black : Qt::white, look.dark ? .45 : .35);
+    look.wash = trayColor(profile, "background", QColor("#242934"));
+    look.ink = ink;
+    look.animated = !qmlValue(materialTheme, "reducedMotion").toBool();
+    QVariant answer;
+    if (QMetaObject::invokeMethod(materialTheme, "glassLightInk", Q_RETURN_ARG(QVariant, answer), Q_ARG(QVariant, QVariant(ink))))
+        look.lightInk = answer.toBool();
+    if (QMetaObject::invokeMethod(materialTheme, "glassReadableLimit", Q_RETURN_ARG(QVariant, answer),
+                                  Q_ARG(QVariant, QVariant(ink)), Q_ARG(QVariant, QVariant(muted))))
+        look.readableLimit = answer.toDouble();
+    return look;
+}
+
+void styleTrayPopup(QMenu &menu, QObject *materialTheme, DesktopGlass *glass)
 {
     const auto profile = qmlValue(materialTheme, "palette").toMap();
     const auto colors = qmlValue(materialTheme, "menuColors").toMap();
@@ -152,6 +190,22 @@ void styleTrayPopup(QMenu &menu, const QObject *materialTheme)
     palette.setColor(QPalette::Disabled, QPalette::Text, muted);
     palette.setColor(QPalette::Disabled, QPalette::WindowText, muted);
     setTrayPopupFrame(menu, palette);
+
+    if (glass && glass->available() && qmlValue(materialTheme, "hyperGlassSelected").toBool()) {
+        setTrayPopupGlass(menu, glass, trayGlassLook(materialTheme, profile, ink, muted));
+        QColor rule = ink;
+        rule.setAlphaF(.16f);
+        // GlassMenu paints the pane and the selection; the style sheet only the text.
+        menu.setStyleSheet(QStringLiteral(
+            "QMenu { background: transparent; color: %1; border: 1px solid transparent;"
+            " padding: 6px; font-size: 13px; min-width: 214px; menu-scrollable: 1; }"
+            "QMenu::item { background: transparent; padding: 6px 27px 6px 24px; border: 1px solid transparent; }"
+            "QMenu::item:selected:enabled { background: transparent; color: %1; }"
+            "QMenu::item:disabled { color: %2; }"
+            "QMenu::separator { height: 1px; background: %3; margin: 4px 8px; }")
+            .arg(hex(ink), hex(muted), hex(rule)));
+        return;
+    }
 
     const auto panel = QStringLiteral(
         "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:0.21 %2, stop:1 %3)")
@@ -221,9 +275,9 @@ class TrayMenus final : public QObject
     Q_DECLARE_TR_FUNCTIONS(TrayMenus)
 
 public:
-    TrayMenus(Engine &engine, QObject &root, QObject *materialTheme, const QIcon &icon,
+    TrayMenus(Engine &engine, QObject &root, QObject *materialTheme, DesktopGlass &glass, const QIcon &icon,
               std::function<void()> activate, bool registerIcons)
-        : m_engine(engine), m_root(root), m_materialTheme(materialTheme), m_activate(std::move(activate)), m_mainIcon(icon),
+        : m_engine(engine), m_root(root), m_materialTheme(materialTheme), m_glass(glass), m_activate(std::move(activate)), m_mainIcon(icon),
           m_progressIcon(QIcon(QStringLiteral(":/auralis/auralis-progress.png")))
     {
         connect(&m_mainIcon, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
@@ -366,17 +420,26 @@ private:
         QTimer::singleShot(0, this, [this, progress, position] {
             if (m_popup)
                 m_popup->close();
-            m_popup = std::make_unique<QMenu>();
+            m_popup = std::make_unique<GlassMenu>();
             const QVariantList items = downloadSnapshot();
             if (progress)
                 addDownloads(*m_popup, items, true);
             else
                 addMainCommands(*m_popup, items);
-            styleTrayPopup(*m_popup, m_materialTheme);
+            styleTrayPopup(*m_popup, m_materialTheme, &m_glass);
             const auto icon = (progress ? m_progressIcon : m_mainIcon).geometry();
             const bool nearIcon = icon.adjusted(-8, -8, 8, 8).contains(position);
             m_popup->popup(icon.isValid() && !nearIcon ? icon.center() : position);
         });
+    }
+
+    static QMenu &addSubmenu(QMenu &menu, const QString &title, const QIcon &icon = {})
+    {
+        auto *submenu = new GlassMenu(&menu);
+        submenu->setTitle(title);
+        submenu->setIcon(icon);
+        menu.addMenu(submenu);
+        return *submenu;
     }
 
     void addDownloads(QMenu &menu, const QVariantList &items, bool hiddenOnly)
@@ -455,10 +518,10 @@ private:
             QMetaObject::invokeMethod(&m_root, "showBatchDownloadFromClipboard", Q_ARG(QVariant, text));
         });
 
-        addDownloads(*menu.addMenu(m_progressIcon.icon(), tr("Downloads in progress")), items, false);
+        addDownloads(addSubmenu(menu, tr("Downloads in progress"), m_progressIcon.icon()), items, false);
         menu.addSeparator();
 
-        auto *limiter = menu.addMenu(tr("Speed limiter"));
+        auto *limiter = &addSubmenu(menu, tr("Speed limiter"));
         limiter->setEnabled(available);
         auto *choices = new QActionGroup(limiter);
         const bool known = m_root.property("traySpeedLimiterKnown").toBool();
@@ -490,6 +553,7 @@ private:
     Engine &m_engine;
     QObject &m_root;
     QPointer<QObject> m_materialTheme;
+    DesktopGlass &m_glass;
     std::function<void()> m_activate;
     QSystemTrayIcon m_mainIcon;
     QSystemTrayIcon m_progressIcon;
@@ -810,7 +874,7 @@ int runDesktop(QApplication &app, int activeInterfaceScale, bool startHidden, bo
     if (registerTrayIcons || smoke)
         trayMenus.emplace(engine, *root,
             qml.singletonInstance<QObject *>(QStringLiteral("Auralis"), QStringLiteral("MaterialTheme")),
-            app.windowIcon(), activate, registerTrayIcons);
+            desktopGlass, app.windowIcon(), activate, registerTrayIcons);
 
     std::unique_ptr<EngineSmoke> test;
     if (smoke) {

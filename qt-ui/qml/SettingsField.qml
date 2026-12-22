@@ -180,7 +180,7 @@ ColumnLayout {
 
     Component {
         id: numberControl
-        SpinBox {
+        GlassSpinBox {
             from: root.field.minimum ?? 0
             to: root.field.maximum ?? 2147483647
             value: Number(root.field.value ?? from)

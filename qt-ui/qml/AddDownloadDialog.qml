@@ -322,15 +322,16 @@ DetachedDialogWindow {
                         DriveSpaceMeter {
                             objectName: "downloadDriveMeter"
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 7
+                            Layout.preferredHeight: 16
                             visible: root.spaceKnown
                             capacity: root.spaceKnown ? root.destinationSpace.capacity : 0
                             available: root.spaceKnown ? root.destinationSpace.available : 0
                             incoming: root.incomingBytes
-                            usedColor: MaterialTheme.mix(root.colors.muted, root.colors.background, .38, 1)
-                            incomingColor: root.colors.accent
+                            usedColor: root.colors.accent
+                            usedEndColor: root.colors.secondary
+                            incomingColor: root.colors.positive
                             warningColor: root.colors.destructive
-                            trackColor: MaterialTheme.mix(root.colors.background, "#000000", .35, 1)
+                            trackColor: MaterialTheme.mix(root.colors.background, root.colors.text, .16, 1)
                         }
                         Flow {
                             id: spaceLines
@@ -503,7 +504,7 @@ DetachedDialogWindow {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             Label { text: qsTr("Connections"); color: root.colors.muted }
-            SpinBox {
+            GlassSpinBox {
                 id: connectionCount
                 objectName: "downloadConnectionCount"
                 font.family: root.numeralInputFamily()

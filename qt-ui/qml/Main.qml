@@ -183,7 +183,8 @@ AuralisWindow {
     readonly property var currentVisual: currentItem ? visualById[currentItem.id] || ({}) : ({})
     readonly property var chosenSet: new Set(chosenIds)
     readonly property int indicatorColumnWidth: compactView ? 174 : violetRail && width < 740 ? 183 : compact ? 207 : 330
-    readonly property int timeColumnWidth: compactView ? 51 : compact ? 57 : 72
+    // Wide enough for its heading in every language.
+    readonly property int timeColumnWidth: Math.max(compactView ? 51 : compact ? 57 : 72, Math.min(120, Math.ceil(timeHeading.implicitWidth)))
     readonly property int listGutter: list.contentHeight > list.height ? 8 : 0
     property var detailWindows: ({})
     property var hiddenProgressIds: []
@@ -1376,6 +1377,10 @@ AuralisWindow {
 
         Item {
             id: titleShell
+            // The brand stays at the top left and the window's buttons at the top right in every
+            // language, as the cracks of the fractured theme are cut around them.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             Layout.fillWidth: true
             Layout.preferredHeight: root.classicLayout ? 28 : root.compactView ? 36 : 43
 
@@ -1400,7 +1405,7 @@ AuralisWindow {
                     cuts.push({x: mainCut, slant: -39, gap: 13})
                 if (separateTools)
                     cuts.push({x: toolsCut, slant: -6, gap: 14})
-                return root.orientFractureCuts(cuts, width)
+                return cuts
             }
 
             Loader {
@@ -1458,6 +1463,7 @@ AuralisWindow {
                         color: root.captionInk
                         font.pixelSize: TypographyScale.pixels(root.classicLayout ? 12 : 17)
                         font.weight: root.classicLayout ? Font.Normal : Font.Bold
+                        horizontalAlignment: Text.AlignLeft
                         elide: Text.ElideRight
                     }
                     Label {
@@ -1465,6 +1471,7 @@ AuralisWindow {
                         visible: !root.compactView && !root.classicLayout
                         Layout.fillWidth: true
                         text: qsTr("Download Manager")
+                        horizontalAlignment: Text.AlignLeft
                         color: root.colors.titleMuted || root.colors.muted
                         font.pixelSize: TypographyScale.pixels(11)
                         elide: Text.ElideRight
@@ -1614,7 +1621,8 @@ AuralisWindow {
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     width: titleShell.separateTools ? Math.max(0, parent.width - titleShell.toolsLaneWidth - 4) : parent.width
-                    x: root.mirroredLayout ? parent.width - width : 0
+                    anchors.left: parent.left
+                    LayoutMirroring.enabled: false
                     active: root.fracturedLayout
                     sourceComponent: FracturedBand {
                         edge: "menu"
@@ -1642,7 +1650,9 @@ AuralisWindow {
 
                 GridLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: root.sideMenus ? 0 : 6
+                    // The strip ends before the window buttons' shard, on the right in every language.
+                    anchors.leftMargin: root.sideMenus ? 0
+                        : 6 + (root.mirroredLayout && fracturedMenu.active ? parent.width - fracturedMenu.width : 0)
                     columns: root.sideMenus ? 1 : 7
                     columnSpacing: 2
                     rowSpacing: root.sideMenus ? 2 : 0
@@ -2465,7 +2475,7 @@ AuralisWindow {
                                     color: root.colors.muted
                                 }
                             }
-                            Label { Layout.preferredWidth: root.timeColumnWidth; horizontalAlignment: Text.AlignRight; text: qsTr("Time left"); color: root.colors.muted; font.weight: Font.DemiBold }
+                            Label { id: timeHeading; Layout.preferredWidth: root.timeColumnWidth; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: qsTr("Time left"); color: root.colors.muted; font.weight: Font.DemiBold }
                         }
                     }
                     ListView {
