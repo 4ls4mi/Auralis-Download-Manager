@@ -8,36 +8,39 @@ Auralis es un gestor de descargas gratuito para Windows x64 con interfaz de esti
 
 ## Capturas
 
-### Gestor de descargas
+![Auralis](docs/images/auralis/glass/library.webp)
 
-![Gestor de descargas](docs/images/auralis/user-picture-1.png)
+El resaltado se desliza entre descargas, categorías, botones y ajustes en lugar de saltar.
 
-### Demostración del gestor de descargas
+![El resaltado se desliza entre descargas, categorías, botones y ajustes en lugar de saltar](docs/images/auralis/glass/gliding.gif)
 
-![Demostración del gestor de descargas](docs/images/auralis/manager-demonstration.gif)
+El cristal está vivo: en Windows 11 sigue tu fondo de escritorio y las ventanas que hay detrás de Auralis, y sus bordes las curvan. Las versiones anteriores de Windows muestran el fondo.
 
-### Demostración de la extensión del navegador
+![El cristal está vivo: en Windows 11 sigue tu fondo de escritorio y las ventanas que hay detrás de Auralis, y sus bordes las curvan](docs/images/auralis/glass/glass.gif)
 
-![Demostración de la extensión del navegador](docs/images/auralis/extension-demonstration.gif)
+Cada descarga muestra sus conexiones, su velocidad y cada parte llenándose.
 
-### Descarga en curso
+![Cada descarga muestra sus conexiones, su velocidad y cada parte llenándose](docs/images/auralis/glass/transfer.gif)
 
-![Descarga en curso](docs/images/auralis/user-picture-2.png)
+Al abrir Auralis por primera vez, una guía de siete páginas con ejemplos animados te ayuda a elegir idioma, conectar el navegador y conocer la aplicación.
 
-![▶ Ver el video de descarga (sin sonido)](docs/images/auralis/download-demo.gif)
+![Al abrir Auralis por primera vez, una guía de siete páginas con ejemplos animados te ayuda a elegir idioma, conectar el navegador y conocer la aplicación](docs/images/auralis/glass/guide.gif)
 
-### Información del archivo
+Todos los temas, salvo los clásicos, tienen las mismas opciones de cristal: una ventana entera o fragmentos separados.
 
-![Información del archivo](docs/images/auralis/user-picture-3.png)
+![Todos los temas, salvo los clásicos, tienen las mismas opciones de cristal: una ventana entera o fragmentos separados](docs/images/auralis/glass/themes.gif)
 
-### Descarga completada
+Los ajustes indican cuándo una página contiene más secciones.
 
-![Descarga completada](docs/images/auralis/user-picture-4.png)
+![Los ajustes indican cuándo una página contiene más secciones](docs/images/auralis/glass/settings.gif)
 
-### Configuración de apariencia
+Pasa el cursor sobre la miniatura de un vídeo y pulsa el botón de Auralis para elegir la calidad, solo el audio o los subtítulos. La página de la imagen es una muestra.
 
-![Configuración de apariencia](docs/images/auralis/user-picture-5.png)
+![Pasa el cursor sobre la miniatura de un vídeo y pulsa el botón de Auralis para elegir la calidad, solo el audio o los subtítulos](docs/images/auralis/glass/extension.gif)
 
+| Al iniciar una descarga | Vista compacta |
+| --- | --- |
+| ![Al iniciar una descarga](docs/images/auralis/glass/start-download.webp) | ![Vista compacta](docs/images/auralis/glass/compact.webp) |
 
 ## Funciones
 

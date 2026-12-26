@@ -8,36 +8,39 @@ Auralis ist ein kostenloser Download-Manager für Windows x64 mit glasähnlicher
 
 ## Screenshots
 
-### Downloadmanager
+![Auralis](docs/images/auralis/glass/library.webp)
 
-![Downloadmanager](docs/images/auralis/user-picture-1.png)
+Die Auswahl gleitet zwischen Downloads, Kategorien, Schaltflächen und Einstellungen, statt zu springen.
 
-### Vorführung des Downloadmanagers
+![Die Auswahl gleitet zwischen Downloads, Kategorien, Schaltflächen und Einstellungen, statt zu springen](docs/images/auralis/glass/gliding.gif)
 
-![Vorführung des Downloadmanagers](docs/images/auralis/manager-demonstration.gif)
+Das Glas lebt: Unter Windows 11 folgt es dem Hintergrundbild und den Fenstern hinter Auralis, und seine Kanten krümmen sie. Ältere Windows-Versionen zeigen das Hintergrundbild.
 
-### Vorführung der Browser-Erweiterung
+![Das Glas lebt: Unter Windows 11 folgt es dem Hintergrundbild und den Fenstern hinter Auralis, und seine Kanten krümmen sie](docs/images/auralis/glass/glass.gif)
 
-![Vorführung der Browser-Erweiterung](docs/images/auralis/extension-demonstration.gif)
+Jeder Download zeigt seine Verbindungen, seine Geschwindigkeit und wie sich jeder Teil füllt.
 
-### Laufender Download
+![Jeder Download zeigt seine Verbindungen, seine Geschwindigkeit und wie sich jeder Teil füllt](docs/images/auralis/glass/transfer.gif)
 
-![Laufender Download](docs/images/auralis/user-picture-2.png)
+Beim ersten Start hilft eine Einführung mit sieben Seiten und bewegten Beispielen bei Sprache, Browser und den wichtigsten Funktionen.
 
-![▶ Downloadvideo ansehen (ohne Ton)](docs/images/auralis/download-demo.gif)
+![Beim ersten Start hilft eine Einführung mit sieben Seiten und bewegten Beispielen bei Sprache, Browser und den wichtigsten Funktionen](docs/images/auralis/glass/guide.gif)
 
-### Dateiinformationen
+Alle Designs außer den klassischen haben dieselben Glasoptionen: ein ganzes Fenster oder einzelne Scherben.
 
-![Dateiinformationen](docs/images/auralis/user-picture-3.png)
+![Alle Designs außer den klassischen haben dieselben Glasoptionen: ein ganzes Fenster oder einzelne Scherben](docs/images/auralis/glass/themes.gif)
 
-### Download abgeschlossen
+Die Einstellungen zeigen an, wenn eine Seite weitere Abschnitte enthält.
 
-![Download abgeschlossen](docs/images/auralis/user-picture-4.png)
+![Die Einstellungen zeigen an, wenn eine Seite weitere Abschnitte enthält](docs/images/auralis/glass/settings.gif)
 
-### Darstellungseinstellungen
+Zeigen Sie auf eine Videovorschau und klicken Sie auf die Auralis-Schaltfläche, um Qualität, nur Ton oder Untertitel zu wählen. Die Seite im Bild ist ein Beispiel.
 
-![Darstellungseinstellungen](docs/images/auralis/user-picture-5.png)
+![Zeigen Sie auf eine Videovorschau und klicken Sie auf die Auralis-Schaltfläche, um Qualität, nur Ton oder Untertitel zu wählen](docs/images/auralis/glass/extension.gif)
 
+| Beim Start eines Downloads | Kompaktansicht |
+| --- | --- |
+| ![Beim Start eines Downloads](docs/images/auralis/glass/start-download.webp) | ![Kompaktansicht](docs/images/auralis/glass/compact.webp) |
 
 ## Funktionen
 

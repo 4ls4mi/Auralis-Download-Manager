@@ -8,36 +8,39 @@ Auralis 是适用于 Windows x64 的免费开源下载管理器，提供玻璃�
 
 ## 界面截图
 
-### 下载管理器
+![Auralis](docs/images/auralis/glass/library.webp)
 
-![下载管理器](docs/images/auralis/user-picture-1.png)
+选中高亮会在下载、分类、按钮和设置之间平滑滑动，而不是跳动。
 
-### 下载管理器演示
+![选中高亮会在下载、分类、按钮和设置之间平滑滑动，而不是跳动](docs/images/auralis/glass/gliding.gif)
 
-![下载管理器演示](docs/images/auralis/manager-demonstration.gif)
+玻璃是实时的：在 Windows 11 上，它会跟随你的壁纸和 Auralis 后面的窗口，边缘还会将其弯曲。较早的 Windows 版本只显示壁纸。
 
-### 浏览器扩展演示
+![玻璃是实时的：在 Windows 11 上，它会跟随你的壁纸和 Auralis 后面的窗口，边缘还会将其弯曲](docs/images/auralis/glass/glass.gif)
 
-![浏览器扩展演示](docs/images/auralis/extension-demonstration.gif)
+每个下载都会显示连接、速度，以及每个分段的填充过程。
 
-### 正在下载
+![每个下载都会显示连接、速度，以及每个分段的填充过程](docs/images/auralis/glass/transfer.gif)
 
-![正在下载](docs/images/auralis/user-picture-2.png)
+首次启动时，七页带动画示例的指南会帮助你选择语言、连接浏览器并了解应用。
 
-![▶ 观看下载视频（无声音）](docs/images/auralis/download-demo.gif)
+![首次启动时，七页带动画示例的指南会帮助你选择语言、连接浏览器并了解应用](docs/images/auralis/glass/guide.gif)
 
-### 下载文件信息
+除经典主题外，所有主题都有相同的玻璃选项：整块窗口或分离的碎片。
 
-![下载文件信息](docs/images/auralis/user-picture-3.png)
+![除经典主题外，所有主题都有相同的玻璃选项：整块窗口或分离的碎片](docs/images/auralis/glass/themes.gif)
 
-### 下载完成
+设置会提示页面中还有哪些部分。
 
-![下载完成](docs/images/auralis/user-picture-4.png)
+![设置会提示页面中还有哪些部分](docs/images/auralis/glass/settings.gif)
 
-### 外观设置
+将鼠标移到视频缩略图上，点击 Auralis 按钮即可选择画质、仅音频或字幕。图中的网页为示例。
 
-![外观设置](docs/images/auralis/user-picture-5.png)
+![将鼠标移到视频缩略图上，点击 Auralis 按钮即可选择画质、仅音频或字幕](docs/images/auralis/glass/extension.gif)
 
+| 开始下载时 | 紧凑视图 |
+| --- | --- |
+| ![开始下载时](docs/images/auralis/glass/start-download.webp) | ![紧凑视图](docs/images/auralis/glass/compact.webp) |
 
 ## 功能
 
