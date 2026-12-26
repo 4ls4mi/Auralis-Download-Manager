@@ -22,7 +22,7 @@ Item {
     readonly property var silhouette: outlineOverride || makeOutline(0, true)
     readonly property var panelVertices: silhouette.vertices
     readonly property string bevelPath: outlineOverride?.bevel || silhouette.path + " " + makeOutline(1.15, false).path
-    readonly property string finish: panelWindow?.acrylicFinish || MaterialTheme.fracturedFinish
+    readonly property string finish: panelWindow?.acrylicFinish || MaterialTheme.panelFinish
     // HyperGlass: each shard is a pane of glass, or the window is one slab and the panels on it
     // are faint surfaces with plain rounded outlines.
     readonly property bool hyperGlass: finish === "hyperglass" && panelWindow?.hyperGlass === true

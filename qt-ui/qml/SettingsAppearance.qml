@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -14,6 +15,40 @@ GridLayout {
     readonly property bool sideTabs: ["fogSlate", "violetRail", "coralSlate"].includes(colors.layout)
     readonly property var sections: [qsTr("Materials and color"), qsTr("Window backgrounds"), qsTr("Indicators")]
     property int activeTab: 0
+    onActiveTabChanged: markSeen()
+    onVisibleChanged: if (visible) introduction.restart()
+
+    function seen(index) {
+        return guidance.appearancePagesSeen.split(",").includes(String(index))
+    }
+
+    function markSeen() {
+        if (!seen(activeTab))
+            guidance.appearancePagesSeen = guidance.appearancePagesSeen.split(",").filter(Boolean).concat(activeTab).join(",")
+    }
+
+    Settings {
+        id: guidance
+        category: "SettingsGuidance"
+        property string appearancePagesSeen: "0"
+    }
+
+    Timer {
+        id: introduction
+        interval: 650
+        running: true
+        onTriggered: root.sideTabs ? sideTabsGlide.tour() : topTabsGlide.tour()
+    }
+
+    component UnseenDot: Rectangle {
+        width: 7
+        height: 7
+        radius: 3.5
+        color: root.colors.accent
+        border.width: 1
+        border.color: Qt.alpha("#ffffff", .55)
+        Accessible.ignored: true
+    }
     property string fileAction
     property string status
     property bool failed: false
@@ -108,6 +143,7 @@ GridLayout {
     }
 
     component Heading: Label {
+        property bool sectionHeading: true
         Layout.fillWidth: true
         color: root.colors.text
         font.pixelSize: TypographyScale.pixels(17)
@@ -340,7 +376,7 @@ GridLayout {
     TabBar {
         id: topTabs
 
-        background: null
+        background: GlassGlide { id: topTabsGlide }
         visible: !root.sideTabs
         Layout.fillWidth: true
         Layout.column: 0
@@ -353,15 +389,23 @@ GridLayout {
         Repeater {
             model: root.sections
             delegate: GlassTabButton {
+                glide: topTabsGlide
                 required property string modelData
                 required property int index
                 accent: MaterialTheme.navigationColor(index, root.colors.light)
                 text: modelData
+                Accessible.description: root.seen(index) ? "" : qsTr("Not opened yet")
+                UnseenDot {
+                    visible: !root.seen(parent.index)
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 3
+                }
             }
         }
     }
 
-    ColumnLayout {
+    Item {
         visible: root.sideTabs
         Layout.column: 0
         Layout.row: 0
@@ -369,9 +413,23 @@ GridLayout {
         Layout.preferredWidth: Math.max(100, Math.min(144, Math.round(root.width * .25)))
         Layout.fillWidth: false
         Layout.alignment: Qt.AlignTop | Qt.AlignLeft
+        implicitHeight: sideTabsColumn.implicitHeight
+        GlassGlide { id: sideTabsGlide; objectName: "appearanceTabsGlide"; anchors.fill: parent }
+    ColumnLayout {
+        id: sideTabsColumn
+        width: parent.width
         spacing: 5
         Accessible.role: Accessible.PageTabList
         Accessible.name: qsTr("Appearance sections")
+
+        Label {
+            Layout.fillWidth: true
+            leftPadding: 8
+            text: qsTr("%1 pages").arg(root.sections.length)
+            color: root.colors.muted
+            font.pixelSize: TypographyScale.pixels(11)
+            elide: Text.ElideRight
+        }
 
         Repeater {
             id: sideTabButtons
@@ -388,11 +446,18 @@ GridLayout {
                 rightPadding: 7
                 text: modelData
                 bare: true
+                glide: sideTabsGlide
                 checked: root.activeTab === index
                 accent: MaterialTheme.navigationColor(index, root.colors.light)
                 Accessible.role: Accessible.PageTab
                 Accessible.selected: checked
+                Accessible.description: root.seen(index) ? "" : qsTr("Not opened yet")
                 onClicked: root.activeTab = index
+                UnseenDot {
+                    visible: !root.seen(tab.index)
+                    x: tab.mirrored ? 5 : parent.width - width - 5
+                    y: 5
+                }
 
                 contentItem: Label {
                     text: tab.text
@@ -422,6 +487,7 @@ GridLayout {
                 }
             }
         }
+    }
     }
 
     TabPage {
@@ -525,19 +591,20 @@ GridLayout {
                         || WindowAppearance.background("details").mode !== "desktop")
                     wrapMode: Text.WordWrap
                     color: root.colors.text
-                    text: qsTr("Windows with a custom color, image or video background show that instead of the glass.")
+                    text: MaterialTheme.themeShards
+                        ? qsTr("Windows cut to shards always show the glass, not a custom color, image or video background.")
+                        : qsTr("Windows with a custom color, image or video background show that instead of the glass.")
                 }
                 IndicatorChoice {
                     objectName: "hyperGlassStructure"
-                    visible: !MaterialTheme.windowFinishAvailable
                     label: qsTr("Glass structure")
                     model: MaterialTheme.hyperGlassStructures
-                    selection: MaterialTheme.hyperGlass.structure
-                    onChosen: value => MaterialTheme.setHyperGlass("structure", value)
+                    selection: MaterialTheme.glassStructure
+                    onChosen: value => MaterialTheme.setHyperGlass(MaterialTheme.glassStructureKey, value)
                 }
                 IndicatorChoice {
                     objectName: "hyperGlassBody"
-                    visible: !MaterialTheme.windowFinishAvailable && MaterialTheme.hyperGlass.structure === "fractured"
+                    visible: MaterialTheme.glassStructure === "fractured"
                     label: qsTr("Window body behind the shards")
                     model: MaterialTheme.hyperGlassBodies
                     selection: MaterialTheme.hyperGlass.body

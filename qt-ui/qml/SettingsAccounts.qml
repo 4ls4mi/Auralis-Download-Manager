@@ -86,6 +86,7 @@ ColumnLayout {
 
         Label {
             Layout.fillWidth: true
+            property bool sectionHeading: true
             text: qsTr("Connected services")
             font.pixelSize: TypographyScale.pixels(17)
             font.weight: Font.DemiBold

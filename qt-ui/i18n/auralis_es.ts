@@ -492,6 +492,10 @@
     <context>
         <name>BrowserSetupOptions</name>
         <message>
+            <source>With the Auralis extension installed, download capture supports Chrome, Edge, Brave, Chromium, Vivaldi, Opera and Opera GX, Helium, Thorium, Firefox, Zen, LibreWolf, Floorp, and Waterfox. Safari is supported on macOS. Install the extension separately in each browser.</source>
+            <translation>Con la extensión de Auralis instalada, la captura de descargas funciona en Chrome, Edge, Brave, Chromium, Vivaldi, Opera, Opera GX, Helium, Thorium, Firefox, Zen, LibreWolf, Floorp y Waterfox. Safari es compatible en macOS. Instala la extensión por separado en cada navegador.</translation>
+        </message>
+        <message>
             <source>Auralis could no longer find the saved automatic setup.</source>
             <translation>Auralis ya no encuentra la configuración automática guardada.</translation>
         </message>
@@ -2411,6 +2415,38 @@ Identificador del torrent %3</translation>
             <source>Return to the full layout</source>
             <translation>Volver a la vista completa</translation>
         </message>
+        <message>
+            <source>Compressed</source>
+            <translation>Comprimidos</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>Documentos</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>Música</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>Programas</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>Vídeo</translation>
+        </message>
+        <message>
+            <source>Torrents</source>
+            <translation>Torrents</translation>
+        </message>
+        <message>
+            <source>Main download queue</source>
+            <translation>Cola de descarga principal</translation>
+        </message>
+        <message>
+            <source>Synchronization queue</source>
+            <translation>Cola de sincronización</translation>
+        </message>
     </context>
     <context>
         <name>MaterialTheme</name>
@@ -2747,6 +2783,18 @@ Identificador del torrent %3</translation>
     </context>
     <context>
         <name>SettingsAppearance</name>
+        <message>
+            <source>%1 pages</source>
+            <translation>%1 páginas</translation>
+        </message>
+        <message>
+            <source>Not opened yet</source>
+            <translation>Sin abrir todavía</translation>
+        </message>
+        <message>
+            <source>Windows cut to shards always show the glass, not a custom color, image or video background.</source>
+            <translation>Las ventanas cortadas en fragmentos muestran siempre el cristal, no un fondo de color, imagen o vídeo personalizado.</translation>
+        </message>
         <message>
             <source>Materials and color</source>
             <translation>Materiales y colores</translation>
@@ -3913,6 +3961,18 @@ Identificador del torrent %3</translation>
     <context>
         <name>SettingsWindow</name>
         <message>
+            <source>%1 pages inside</source>
+            <translation>%1 páginas dentro</translation>
+        </message>
+        <message>
+            <source>More below</source>
+            <translation>Más abajo</translation>
+        </message>
+        <message>
+            <source>More below: %1</source>
+            <translation>Más abajo: %1</translation>
+        </message>
+        <message>
             <source>Settings — Auralis Download Manager</source>
             <translation>Configuración de Auralis</translation>
         </message>
@@ -4347,6 +4407,118 @@ Identificador del torrent %3</translation>
     </context>
     <context>
         <name>StartupSetup</name>
+        <message>
+            <source>Install optional helpers to download videos, join media, and save galleries.</source>
+            <translation>Instala asistentes opcionales para descargar vídeos, unir medios y guardar galerías.</translation>
+        </message>
+        <message>
+            <source>%1 of %2</source>
+            <translation>%1 de %2</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>Atrás</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>Navegador</translation>
+        </message>
+        <message>
+            <source>Choose the language you use every day. Every window follows it at once.</source>
+            <translation>Elige el idioma que usas a diario. Todas las ventanas lo siguen al instante.</translation>
+        </message>
+        <message>
+            <source>Colors, shapes and motion are in Settings, under Appearance.</source>
+            <translation>Los colores, las formas y el movimiento están en Ajustes, en Apariencia.</translation>
+        </message>
+        <message>
+            <source>Copy a link anywhere and Auralis offers to download it.</source>
+            <translation>Copia un enlace en cualquier sitio y Auralis te ofrece descargarlo.</translation>
+        </message>
+        <message>
+            <source>Cut the windows into shards</source>
+            <translation>Cortar las ventanas en fragmentos</translation>
+        </message>
+        <message>
+            <source>Double-click a download to open its window.</source>
+            <translation>Haz doble clic en una descarga para abrir su ventana.</translation>
+        </message>
+        <message>
+            <source>Download from any page</source>
+            <translation>Descarga desde cualquier página</translation>
+        </message>
+        <message>
+            <source>Downloads</source>
+            <translation>Descargas</translation>
+        </message>
+        <message>
+            <source>Each file arrives over several connections at once. Watch every part fill up.</source>
+            <translation>Cada archivo llega por varias conexiones a la vez. Mira cómo se llena cada parte.</translation>
+        </message>
+        <message>
+            <source>Faster, in parts</source>
+            <translation>Más rápido, por partes</translation>
+        </message>
+        <message>
+            <source>Finish</source>
+            <translation>Finalizar</translation>
+        </message>
+        <message>
+            <source>Get videos and galleries</source>
+            <translation>Consigue vídeos y galerías</translation>
+        </message>
+        <message>
+            <source>Helpers</source>
+            <translation>Asistentes</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>Idioma</translation>
+        </message>
+        <message>
+            <source>Looks</source>
+            <translation>Aspecto</translation>
+        </message>
+        <message>
+            <source>Make the glass yours</source>
+            <translation>Haz tuyo el cristal</translation>
+        </message>
+        <message>
+            <source>Open this guide again with the Set up Auralis button in Settings.</source>
+            <translation>Vuelve a abrir esta guía con el botón Configurar Auralis en Ajustes.</translation>
+        </message>
+        <message>
+            <source>Pick a theme. Every window changes right away.</source>
+            <translation>Elige un tema. Todas las ventanas cambian al momento.</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Listo</translation>
+        </message>
+        <message>
+            <source>Step %1 of %2: %3</source>
+            <translation>Paso %1 de %2: %3</translation>
+        </message>
+        <message>
+            <source>Tour</source>
+            <translation>Recorrido</translation>
+        </message>
+        <message>
+            <source>Videos and files on a page get a small glass button of their own.</source>
+            <translation>Los vídeos y archivos de una página reciben su propio botón de cristal.</translation>
+        </message>
+        <message>
+            <source>Welcome</source>
+            <translation>Bienvenido</translation>
+        </message>
+        <message>
+            <source>Welcome to Auralis</source>
+            <translation>Bienvenido a Auralis</translation>
+        </message>
+        <message>
+            <source>You are ready</source>
+            <translation>Todo listo</translation>
+        </message>
         <message>
             <source>Set up Auralis</source>
             <translation>Configurar Auralis</translation>
@@ -5494,6 +5666,135 @@ Identificador del torrent %3</translation>
         <message>
             <source>The file does not match a listed interface font or does not support its language.</source>
             <translation>El archivo no coincide con una fuente de la lista o no admite su idioma.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SettingsMap</name>
+        <message>
+            <source>On this page</source>
+            <translation>En esta página</translation>
+        </message>
+        <message>
+            <source>Sections on this page</source>
+            <translation>Secciones de esta página</translation>
+        </message>
+    </context>
+    <context>
+        <name>GuideScene</name>
+        <message>
+            <source>%1 connections</source>
+            <translation>%1 conexiones</translation>
+        </message>
+        <message>
+            <source>%1 of %2 MB</source>
+            <translation>%1 de %2 MB</translation>
+        </message>
+        <message>
+            <source>Download</source>
+            <translation>Descargar</translation>
+        </message>
+        <message>
+            <source>Image galleries</source>
+            <translation>Galerías de imágenes</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Instalado</translation>
+        </message>
+        <message>
+            <source>Join and convert</source>
+            <translation>Unir y convertir</translation>
+        </message>
+        <message>
+            <source>Start</source>
+            <translation>Iniciar</translation>
+        </message>
+        <message>
+            <source>Video downloads</source>
+            <translation>Descarga de vídeos</translation>
+        </message>
+    </context>
+    <context>
+        <name>GuideTour</name>
+        <message>
+            <source>Add a download</source>
+            <translation>Añade una descarga</translation>
+        </message>
+        <message>
+            <source>All Downloads</source>
+            <translation>Todas las descargas</translation>
+        </message>
+        <message>
+            <source>Compressed</source>
+            <translation>Comprimidos</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>Documentos</translation>
+        </message>
+        <message>
+            <source>Downloading</source>
+            <translation>Descargando</translation>
+        </message>
+        <message>
+            <source>Every file, live</source>
+            <translation>Cada archivo, en directo</translation>
+        </message>
+        <message>
+            <source>Everything in one place</source>
+            <translation>Todo en un solo lugar</translation>
+        </message>
+        <message>
+            <source>Find it again</source>
+            <translation>Vuelve a encontrarla</translation>
+        </message>
+        <message>
+            <source>Finished</source>
+            <translation>Terminadas</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>Música</translation>
+        </message>
+        <message>
+            <source>Paste a link here, or just copy one: Auralis notices it.</source>
+            <translation>Pega un enlace aquí o solo cópialo: Auralis se da cuenta.</translation>
+        </message>
+        <message>
+            <source>Sort the list by state here, or by kind of file below.</source>
+            <translation>Filtra la lista por estado aquí, o por tipo de archivo más abajo.</translation>
+        </message>
+        <message>
+            <source>Speed, themes and browsers are in Settings.</source>
+            <translation>La velocidad, los temas y los navegadores están en Ajustes.</translation>
+        </message>
+        <message>
+            <source>Start, pause, remove</source>
+            <translation>Iniciar, pausar, quitar</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>Detenidas</translation>
+        </message>
+        <message>
+            <source>The top buttons work on the downloads you select.</source>
+            <translation>Los botones de arriba actúan sobre las descargas que selecciones.</translation>
+        </message>
+        <message>
+            <source>The whole speed of all downloads shows down here.</source>
+            <translation>Aquí abajo se ve la velocidad total de todas las descargas.</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>Vídeo</translation>
+        </message>
+        <message>
+            <source>Watch each file fill up. Double-click one to see its parts.</source>
+            <translation>Mira cómo se llena cada archivo. Haz doble clic para ver sus partes.</translation>
+        </message>
+        <message>
+            <source>Your speed</source>
+            <translation>Tu velocidad</translation>
         </message>
     </context>
 </TS>

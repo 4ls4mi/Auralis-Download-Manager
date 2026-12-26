@@ -8,6 +8,7 @@ Basic.Button {
     id: button
 
     property bool menuOpen: false
+    property var glide: null
     property string railIcon: ""
     property color idleInk: colors.ink
     property color accent: colors.highlight
@@ -69,6 +70,7 @@ Basic.Button {
             light: button.profile.light
             focusColor: button.classic ? button.classicInk : button.activeInk
             presence: 0
+            glide: button.glide
             raised: !button.classic
             radius: button.classic ? Math.max(3, Math.min(6, button.profile.buttonRadius || 0)) : Math.min(8, button.profile.radius)
         }

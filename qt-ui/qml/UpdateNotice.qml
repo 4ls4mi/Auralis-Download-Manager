@@ -11,7 +11,7 @@ AuralisWindow {
     id: popup
 
     frameShapingEnabled: false
-    acrylicMode: colors.layout === "fracturedPearl"
+    acrylicMode: MaterialTheme.shardWindows
     // The notice draws no backdrop of its own: its one panel is the pane of glass.
     glassBackdrop: !acrylicMode
     glassDesktop: WindowAppearance.background("details").mode === "desktop"

@@ -25,12 +25,39 @@ Item {
     // How strongly a resting face shows its glass: 0 leaves only the color.
     property real presence: 1
     property bool raised: true
+    // Another face whose pointer lights this one: a traveling pane lies under the buttons, where
+    // the pointer never reaches it.
+    property var lamp: null
+    readonly property real lightX: glow.aimX
+    readonly property real lightY: glow.aimY
+
+    // The group whose traveling panes show this face's hover and choice (see GlassGlide); the face
+    // itself then only keeps its resting glass and its focus ring.
+    property var glide: null
+    property color restFace: Qt.alpha(face, 0)
+    readonly property bool lit: usable && (hovered || focused)
+    readonly property bool held: usable && chosen
+    onLitChanged: glide?.point(pane, lit)
+    onHeldChanged: glide?.pick(pane, held)
+    onGlideChanged: report()
+    Component.onCompleted: report()
+    Component.onDestruction: glide?.dismiss(pane)
+
+    function report() {
+        if (!glide)
+            return
+        glide.enroll(pane)
+        if (held)
+            glide.pick(pane, true)
+        if (lit)
+            glide.point(pane, true)
+    }
 
     readonly property int pace: MaterialTheme.reducedMotion ? 0 : 1
-    property color shownFace: face
-    property real hover: usable && (hovered || focused) ? 1 : 0
-    property real press: usable && pressed ? 1 : 0
-    property real chosenLight: usable && chosen ? 1 : 0
+    property color shownFace: glide ? restFace : face
+    property real hover: !glide && lit ? 1 : 0
+    property real press: !glide && usable && pressed ? 1 : 0
+    property real chosenLight: !glide && held ? 1 : 0
     readonly property real glass: Math.max(presence, hover, chosenLight, press)
     readonly property color bright: MaterialTheme.mix(tone, "#ffffff", light ? .30 : .42, 1)
     readonly property var corners: {
@@ -62,8 +89,10 @@ Item {
 
     Item {
         id: glow
-        readonly property real aimX: pointer.hovered ? pointer.point.position.x : pane.width / 2
-        readonly property real aimY: pointer.hovered ? pointer.point.position.y : pane.height * .3
+        readonly property real aimX: pane.lamp ? pane.lamp.lightX
+            : pointer.hovered ? pointer.point.position.x : pane.width / 2
+        readonly property real aimY: pane.lamp ? pane.lamp.lightY
+            : pointer.hovered ? pointer.point.position.y : pane.height * .3
         x: aimX
         y: aimY
         Behavior on x { SmoothedAnimation { duration: 180 * pane.pace; velocity: -1 } }

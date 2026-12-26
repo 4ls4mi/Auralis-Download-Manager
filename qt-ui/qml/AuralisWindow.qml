@@ -24,7 +24,7 @@ ApplicationWindow {
     property bool acrylicMode: false
     property bool fracturedDialogFooter: false
     readonly property string acrylicFinish: Qt.styleHints.accessibility.contrastPreference === Qt.HighContrast
-        ? "solid" : MaterialTheme.fracturedFinish
+        ? "solid" : MaterialTheme.panelFinish
     property bool nativePanelShapeApplied: false
     property var acrylicPanels: []
     // HyperGlass needs the desktop picture; until it is read the panels keep the frosted finish.
@@ -41,7 +41,7 @@ ApplicationWindow {
         && Qt.styleHints.accessibility.contrastPreference !== Qt.HighContrast
         && typeof desktopPicture !== "undefined" && desktopPicture.available
     readonly property bool hyperGlassSlab: materialGlass
-        || (hyperGlass && glassBackdrop && MaterialTheme.hyperGlass.structure === "window")
+        || (hyperGlass && glassBackdrop && MaterialTheme.glassStructure === "window")
     // Behind fractured shards: "none", "plate", "frame" or "tray". A plate or a tray fills the
     // window, so the window keeps its whole shape; a frame is cut out with the shards.
     readonly property string hyperGlassBody: hyperGlass && glassBackdrop && !hyperGlassSlab

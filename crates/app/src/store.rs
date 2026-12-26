@@ -54,8 +54,8 @@ pub fn load() -> Loaded {
     load_profile(false)
 }
 
-/// Auralis offers clipboard prefill and opens completed files on double-click
-/// by default in a new download profile. Existing profile choices take priority.
+/// Auralis offers clipboard prefill, opens completed files on double-click and starts
+/// downloads without asking first by default in a new download profile. Existing profile choices take priority.
 pub fn load_embedded() -> Loaded {
     load_profile(true)
 }
@@ -73,6 +73,7 @@ fn load_profile(auralis: bool) -> Loaded {
         empty.settings.clipboard_autostart = true;
         empty.settings.glass_clipboard_auto_download = false;
         empty.settings.double_click_open = true;
+        empty.settings.show_start_dialog = false;
     }
     load_from(&p, empty)
 }

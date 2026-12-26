@@ -111,7 +111,7 @@ AuralisWindow {
             ? Math.ceil((header?.implicitHeight ?? 0) + (actionFooter.implicitHeight + resizeInset + 2 * panelInset + 48) * interfaceScale)
             : 0)
     color: "transparent"
-    acrylicMode: interfaceColors.layout === "fracturedPearl"
+    acrylicMode: MaterialTheme.shardWindows
     flags: Qt.Window | Qt.FramelessWindowHint
     transientParent: null
     palette.windowText: colors.text
@@ -649,11 +649,14 @@ AuralisWindow {
             onCurrentIndexChanged: if (currentIndex >= 0 && currentIndex !== root.activeTab)
                                        root.activeTab = currentIndex
 
-            background: Rectangle {
-                y: parent.height - 1
-                width: parent.width
-                height: 1
-                color: root.detailDivider
+            background: Item {
+                Rectangle {
+                    y: parent.height - 1
+                    width: parent.width
+                    height: 1
+                    color: root.detailDivider
+                }
+                GlassGlide { id: desktopTabsGlide; anchors.fill: parent }
             }
 
             Repeater {
@@ -680,6 +683,8 @@ AuralisWindow {
                         owner: desktopTransferTab
                         face: MaterialTheme.paneFace(root.colors.light, desktopTransferTab.down, desktopTransferTab.hovered, desktopTransferTab.checked, false)
                         light: root.colors.light
+                        glide: desktopTabsGlide
+                        restFace: MaterialTheme.paneFace(root.colors.light, false, false, false, false)
                         radius: Math.max(3, Math.min(6, root.colors.buttonRadius || root.colors.radius))
                     }
                 }
@@ -699,6 +704,7 @@ AuralisWindow {
                 fracturedEdge: root.acrylicMode ? "menu" : ""
                 roundedPanel: true
                 backdropAvailable: root.backdropAvailable
+                GlassGlide { id: topTabsGlide; anchors.fill: parent }
             }
             contentItem: Flow {
                 spacing: root.compactWidth ? 5 : 7
@@ -710,6 +716,7 @@ AuralisWindow {
                         material: root.material
                         text: modelData
                         bare: true
+                        glide: topTabsGlide
                         checkable: true
                         checked: root.activeTab === index
                         onClicked: root.activeTab = index
@@ -786,6 +793,7 @@ AuralisWindow {
             fracturedEdge: root.acrylicMode ? "rail" : ""
             roundedPanel: true
             backdropAvailable: root.backdropAvailable
+            GlassGlide { id: railTabsGlide; anchors.fill: parent }
         }
         contentItem: ColumnLayout {
             spacing: 5
@@ -799,6 +807,7 @@ AuralisWindow {
                     accent: MaterialTheme.navigationColor(index, root.colors.light)
                     text: modelData
                     bare: true
+                    glide: railTabsGlide
                     checkable: true
                     autoExclusive: true
                     checked: root.activeTab === index

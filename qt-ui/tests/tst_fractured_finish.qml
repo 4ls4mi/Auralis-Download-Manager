@@ -122,7 +122,17 @@ TestCase {
 
         App.MaterialTheme.current = "black-ceramic"
         tryVerify(() => picker.visible)
-        verify(!structure.visible, "Only Fractured Acrylic can cut its glass to shards")
+        verify(structure.visible, "Every theme with glass can be cut to shards")
+        const body = findChild(page, "hyperGlassBody")
+        verify(!body.visible, "A whole window has no body behind shards")
+        structure.chosen("fractured")
+        compare(App.MaterialTheme.hyperGlass.themeStructure, "fractured")
+        compare(App.MaterialTheme.hyperGlass.structure, App.MaterialTheme.defaultHyperGlass.structure,
+                "Fractured Acrylic keeps its own structure")
+        verify(App.MaterialTheme.wearsShards("black-ceramic") && !App.MaterialTheme.wearsShards("mdm-classic"))
+        tryVerify(() => body.visible)
+        structure.chosen("window")
+        verify(!App.MaterialTheme.wearsShards("black-ceramic"))
         picker.chosen("material")
         compare(App.MaterialTheme.windowFinish, "material")
         verify(!App.MaterialTheme.hyperGlassSelected)

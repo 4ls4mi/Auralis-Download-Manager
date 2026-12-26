@@ -101,7 +101,7 @@ QtObject {
     // HyperGlass bends and frosts the desktop picture (or the live wallpaper) behind each window.
     // Its levels run 0 to 100.
     readonly property var defaultHyperGlass: ({
-        structure: "fractured", body: "plate", frost: 30, tint: 25, refraction: 75, saturation: 60, wash: 10,
+        structure: "fractured", themeStructure: "window", body: "plate", frost: 30, tint: 25, refraction: 75, saturation: 60, wash: 10,
         flatWhenMaximized: true, freezeInBackground: false, otherApps: true
     })
     readonly property var hyperGlassLevels: ["frost", "tint", "refraction", "saturation", "wash"]
@@ -119,8 +119,9 @@ QtObject {
     ]
     property var hyperGlass: defaultHyperGlass
     // Every theme but the classic materials can wear HyperGlass: its window becomes one slab of
-    // glass and its panels tinted glass on it. Classic materials paint solid desktop windows, and
-    // Fractured Acrylic has HyperGlass among its panel finishes.
+    // glass with tinted panels on it, or is cut to shards like Fractured Acrylic, which has
+    // HyperGlass among its panel finishes. The two keep their own structure: "themeStructure" is
+    // that of the other themes. Classic materials paint solid desktop windows.
     readonly property string defaultWindowFinish: "hyperglass"
     property string windowFinish: defaultWindowFinish
     readonly property var windowFinishChoices: [
@@ -130,6 +131,20 @@ QtObject {
     readonly property bool windowFinishAvailable: !mdmAppearance && palette.layout !== "fracturedPearl"
     readonly property bool hyperGlassSelected: !mdmAppearance
         && (windowFinishAvailable ? windowFinish : fracturedFinish) === "hyperglass"
+
+    readonly property string glassStructureKey: windowFinishAvailable ? "themeStructure" : "structure"
+    readonly property string glassStructure: hyperGlass[glassStructureKey]
+    // Another theme's window cut to shards. Until the desktop picture is read there is no glass to
+    // cut, so the theme keeps its own surface.
+    readonly property bool themeShards: windowFinishAvailable && hyperGlassSelected
+        && glassStructure === "fractured" && typeof desktopPicture !== "undefined" && desktopPicture.available
+    readonly property bool shardWindows: themeShards || palette.layout === "fracturedPearl"
+    readonly property string panelFinish: themeShards ? "hyperglass" : fracturedFinish
+
+    function wearsShards(id) {
+        return profile(id).layout === "fracturedPearl"
+            || (!isMdmPreset(id) && windowFinish === "hyperglass" && hyperGlass.themeStructure === "fractured")
+    }
 
     function wearsHyperGlass(id) {
         return !isMdmPreset(id)
@@ -179,6 +194,8 @@ QtObject {
         }
         result.structure = hyperGlassStructures.some(choice => choice.value === source.structure)
             ? source.structure : base.structure
+        result.themeStructure = hyperGlassStructures.some(choice => choice.value === source.themeStructure)
+            ? source.themeStructure : base.themeStructure
         result.body = hyperGlassBodies.some(choice => choice.value === source.body)
             ? source.body : base.body
         result.flatWhenMaximized = typeof source.flatWhenMaximized === "boolean"

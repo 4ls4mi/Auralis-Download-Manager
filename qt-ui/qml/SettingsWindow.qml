@@ -19,7 +19,7 @@ AuralisWindow {
     minimumHeight: 440
     visible: false
     color: "transparent"
-    acrylicMode: interfaceColors.layout === "fracturedPearl"
+    acrylicMode: MaterialTheme.shardWindows
     flags: Qt.Window | Qt.FramelessWindowHint
     palette.windowText: colors.text
     palette.text: colors.text
@@ -174,6 +174,8 @@ AuralisWindow {
         video_cookies_file: {section: "Media Helpers", description: qsTr("A Netscape cookies.txt file takes precedence over the browser session. Treat the file like a password.")},
         video_cookies_profile: {section: "Media Helpers", description: qsTr("Use the browser’s default profile, enter its profile name, or choose its directory. In Chrome or Edge, open chrome://version or edge://version and look for Profile Path. In Firefox, open about:profiles and use the Root Directory.")}
     })
+    // Categories that are divided into pages of their own, and how many.
+    readonly property var innerPages: ({"Appearance": 3})
     readonly property var chosen: sections.find(section => section.id === category) || sections[0]
     readonly property var hiddenEngineFields: ["update_check", "speed_limit_on", "category_dirs", "change_folder_on_last"]
     readonly property bool remoteControlEnabled: Boolean(advancedFields.find(field => field.key === "remote_on")?.value)
@@ -684,9 +686,7 @@ AuralisWindow {
         columnSpacing: root.acrylicMode ? 14 : 12
         rowSpacing: 0
 
-        GridLayout {
-            objectName: "classicSettingsTabs"
-            Accessible.role: Accessible.PageTabList
+        Item {
             visible: root.classicLayout
             Layout.row: 0
             Layout.column: 0
@@ -694,6 +694,13 @@ AuralisWindow {
             Layout.fillWidth: true
             Layout.leftMargin: 2
             Layout.rightMargin: 2
+            implicitHeight: classicTabsGrid.implicitHeight
+            GlassGlide { id: classicTabsGlide; anchors.fill: parent }
+        GridLayout {
+            id: classicTabsGrid
+            anchors.fill: parent
+            objectName: "classicSettingsTabs"
+            Accessible.role: Accessible.PageTabList
             columns: root.classicTabsColumns
             rowSpacing: 1
             columnSpacing: 1
@@ -770,9 +777,12 @@ AuralisWindow {
                         light: root.colors.light
                         focusColor: classicTab.ink
                         radius: 4
+                        glide: classicTabsGlide
+                        restFace: MaterialTheme.paneFace(root.colors.light, false, false, false, false)
                     }
                 }
             }
+        }
         }
 
         Frame {
@@ -799,6 +809,7 @@ AuralisWindow {
                 scrollbarName: "settingsNavigationScrollbar"
                 scrollbarLabel: qsTr("Scroll settings categories")
 
+                GlassGlide { id: navigationGlide; objectName: "navigationGlide"; anchors.fill: navigationContent }
                 ColumnLayout {
                     id: navigationContent
                     width: navigation.columnWidth
@@ -808,6 +819,7 @@ AuralisWindow {
                         delegate: GlassButton {
                             id: navigationButton
                             bare: true
+                            glide: navigationGlide
                             required property var modelData
                             required property int index
                             readonly property bool flatSelection: root.wideSweepVisible && highlighted
@@ -827,7 +839,37 @@ AuralisWindow {
                             palette.brightText: navigationInk
                             palette.highlightedText: navigationInk
                             onClicked: root.showCategory(modelData.id)
+                            readonly property int pages: root.innerPages[modelData.id] || 0
                             Accessible.description: modelData.detail
+                                + (pages ? ". " + qsTr("%1 pages inside").arg(pages) : "")
+                            rightPadding: pages ? pagesMark.width + 12 : horizontalPadding
+
+                            Rectangle {
+                                id: pagesMark
+                                visible: navigationButton.pages > 0
+                                x: navigationButton.mirrored ? 8 : parent.width - width - 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: pagesRow.implicitWidth + 12
+                                height: 18
+                                radius: 9
+                                color: Qt.alpha(navigationButton.navigationInk, .13)
+                                border.width: 1
+                                border.color: Qt.alpha(navigationButton.navigationInk, .22)
+                                Row {
+                                    id: pagesRow
+                                    anchors.centerIn: parent
+                                    spacing: 3
+                                    Repeater {
+                                        model: navigationButton.pages
+                                        delegate: Rectangle {
+                                            width: 4
+                                            height: 9
+                                            radius: 2
+                                            color: Qt.alpha(navigationButton.navigationInk, .8)
+                                        }
+                                    }
+                                }
+                            }
 
                             Binding {
                                 target: navigationButton.background
@@ -893,11 +935,74 @@ AuralisWindow {
                     background: GlassSurface { role: "field"; backdropAvailable: settingsBackdrop.backdropAvailable }
                 }
 
+                SettingsMap {
+                    id: pageMap
+                    objectName: "settingsPageMap"
+                    Layout.fillWidth: true
+                    page: settingsContent
+                    viewport: scrollViewport
+                    opening: root.term ? "" : root.chosen.name
+                    pageKey: root.visible ? root.category + "|" + root.term + "|" + (appearancePage.item?.activeTab ?? 0) : ""
+                }
+
                 SettingsViewport {
                     id: scrollViewport
                     objectName: "settingsPageViewport"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+
+                    // Says that the page goes on, and with what.
+                    GlassButton {
+                        id: moreBelow
+                        objectName: "settingsMoreBelow"
+                        parent: scrollViewport
+                        z: 5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 8 + nudge
+                        property real nudge: 0
+                        readonly property bool wanted: pageMap.moreBelow
+                        width: Math.min(implicitWidth, parent.width - 50)
+                        font.pixelSize: TypographyScale.pixels(12)
+                        text: "↓  " + (pageMap.nextBelow ? qsTr("More below: %1").arg(pageMap.nextBelow)
+                            : qsTr("More below")).replace(/&/g, "&&")
+                        opacity: wanted ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: MaterialTheme.reducedMotion ? 0 : 180 } }
+                        onClicked: pageMap.advance()
+                        background: Item {
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: height / 2
+                                color: MaterialTheme.menuColors.surface
+                                border.width: 1
+                                border.color: Qt.alpha(root.colors.accent, .7)
+                            }
+                            GlassFace {
+                                anchors.fill: parent
+                                owner: moreBelow
+                                presence: 0
+                                face: MaterialTheme.paneFace(root.colors.light, moreBelow.down, moreBelow.hovered, false, true)
+                                light: root.colors.light
+                                focusColor: root.colors.accent
+                                radius: height / 2
+                            }
+                        }
+                        palette.buttonText: MaterialTheme.menuColors.ink
+
+                        SequentialAnimation {
+                            id: beckon
+                            loops: 3
+                            NumberAnimation { target: moreBelow; property: "nudge"; to: 6; duration: 320; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: moreBelow; property: "nudge"; to: 0; duration: 420; easing.type: Easing.InOutQuad }
+                            PauseAnimation { duration: 160 }
+                        }
+                        Connections {
+                            target: root
+                            function onCategoryChanged() { if (!MaterialTheme.reducedMotion) beckon.restart() }
+                            function onVisibleChanged() { if (root.visible && !MaterialTheme.reducedMotion) beckon.restart() }
+                        }
+                    }
                     contentHeight: settingsContent.implicitHeight
                     scrollbarName: "settingsPageScrollbar"
                     scrollbarLabel: qsTr("Scroll settings page")
@@ -975,6 +1080,7 @@ AuralisWindow {
                         }
 
                         Loader {
+                            id: appearancePage
                             property bool opened: false
                             Layout.fillWidth: true
                             visible: !root.term && root.category === "Appearance"
@@ -997,6 +1103,7 @@ AuralisWindow {
 
                                         Label {
                                             Layout.fillWidth: true
+                                            property bool sectionHeading: true
                                             text: qsTr("Interface size")
                                             color: root.colors.text
                                             font.weight: Font.DemiBold

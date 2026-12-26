@@ -38,7 +38,9 @@ Frame {
             boundsBehavior: Flickable.StopAtBounds
             model: panel.recent
             ScrollBar.vertical: GlassScrollBar {}
+            GlassGlide { id: recentGlide; z: -1; width: activity.contentWidth; height: activity.contentHeight }
             delegate: GlassButton {
+                glide: recentGlide
                 id: transfer
                 required property var modelData
                 width: activity.width - (activity.ScrollBar.vertical.visible ? 9 : 0)

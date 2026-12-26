@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(AuralisQt VERSION 0.3.116 LANGUAGES CXX)
+project(AuralisQt VERSION 0.3.117 LANGUAGES CXX)
 option(AURALIS_STORE_EDITION "Build the MSIX edition with Store-managed updates" OFF)
 if(AURALIS_STORE_EDITION AND NOT WIN32)
     message(FATAL_ERROR "The Microsoft Store edition requires Windows")
@@ -114,6 +114,7 @@ qt_add_shaders(auralis-download-manager "glass_effects"
         shaders/hyperglass.frag
         shaders/glass-face.frag
         shaders/hyperglass-field.frag
+        shaders/guide-shard.frag
         shaders/window-outline.vert
         shaders/window-outline.frag
 )
@@ -126,9 +127,6 @@ qt_add_resources(auralis-download-manager "branding"
         assets/auralis.ico
         assets/auralis-progress.png
         assets/default-appearance.json
-        assets/setup/language.gif
-        assets/setup/browser.gif
-        assets/setup/helpers.gif
         assets/sounds/auralis-download-complete.wav
         assets/sounds/auralis-download-failed.wav
         assets/sounds/auralis-queue-started.wav

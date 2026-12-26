@@ -76,7 +76,9 @@ Item {
     // On a HyperGlass window a panel is tinted glass: a light cover of its own color, stronger
     // only where its text needs it. Colors chosen for a layer stay exact.
     readonly property AuralisWindow hostWindow: Window.window as AuralisWindow
-    readonly property bool onGlass: !fracturedEdge && hostWindow?.materialGlass === true
+    // In a theme's glass shards the inner panels lie on glass too.
+    readonly property bool onGlass: !fracturedEdge && (hostWindow?.materialGlass === true
+        || (MaterialTheme.themeShards && hostWindow?.acrylicMode === true && hostWindow.hyperGlass))
     readonly property bool glassPane: onGlass && role === "modal" && hostWindow.glassReady
     readonly property color panelInk: role === "summary" ? profile.summaryInk || profile.ink : fractureInk
     readonly property real glassCover: onGlass && flatStudio ? MaterialTheme.glassFaceOpacity(flatFace, [panelInk, fractureMuted],

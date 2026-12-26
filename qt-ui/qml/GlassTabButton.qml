@@ -8,6 +8,7 @@ TabButton {
 
     property string material: MaterialTheme.current
     property color accent: profile.accent
+    property var glide: null
     readonly property var profile: MaterialTheme.profile(material)
     readonly property var finish: MaterialTheme.buttonFinishes[profile.finish]
     readonly property bool emphasized: enabled && (checked || hovered || visualFocus || down)
@@ -31,6 +32,7 @@ TabButton {
         owner: tab
         face: tab.customTint && tab.emphasized ? tab.face : tab.paneFace
         presence: 0
+        glide: tab.glide
         tone: tab.customTint || "#ffffff"
         light: tab.profile.light
         focusColor: tab.ink

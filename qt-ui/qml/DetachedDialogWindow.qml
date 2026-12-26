@@ -19,6 +19,8 @@ AuralisWindow {
     property bool framelessMinimizeButton: false
     property int customFrameWindowType: Qt.Dialog
     property int innerPadding: 16
+    // The body takes the window's whole height instead of scrolling at its own.
+    property bool fillBody: false
     readonly property bool framelessCaption: customFrame || acrylicMode
     readonly property int frameChromeInset: framelessCaption ? Math.max(8, frameSafeInset) : 0
     readonly property int captionInset: Math.max(innerPadding, framelessCaption ? frameChromeInset + 8 : 0)
@@ -38,7 +40,7 @@ AuralisWindow {
     minimumHeight: 155
     height: minimumHeight
     color: "transparent"
-    acrylicMode: interfaceColors.layout === "fracturedPearl"
+    acrylicMode: MaterialTheme.shardWindows
     fracturedDialogFooter: acrylicMode
     frameShapingEnabled: customFrame
     flags: customFrame
@@ -257,7 +259,7 @@ AuralisWindow {
         anchors.fill: parent
         anchors.margins: root.innerPadding
         contentWidth: availableWidth
-        contentHeight: body.implicitHeight
+        contentHeight: root.fillBody ? availableHeight : body.implicitHeight
         clip: true
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
         ScrollBar.vertical: GlassScrollBar {
@@ -265,6 +267,7 @@ AuralisWindow {
         ColumnLayout {
             id: body
             width: scroll.availableWidth
+            height: root.fillBody ? scroll.availableHeight : implicitHeight
             spacing: 9
         }
     }

@@ -72,6 +72,7 @@ ColumnLayout {
                     spacing: 2
 
                     Label {
+                        property bool sectionHeading: true
                         text: tool.modelData.name
                         color: root.colors.text
                         font.weight: Font.DemiBold

@@ -492,6 +492,10 @@
     <context>
         <name>BrowserSetupOptions</name>
         <message>
+            <source>With the Auralis extension installed, download capture supports Chrome, Edge, Brave, Chromium, Vivaldi, Opera and Opera GX, Helium, Thorium, Firefox, Zen, LibreWolf, Floorp, and Waterfox. Safari is supported on macOS. Install the extension separately in each browser.</source>
+            <translation>بعد تثبيت إضافة Auralis، يعمل التقاط التنزيلات في Chrome، Edge، Brave، Chromium، Vivaldi، Opera، Opera GX، Helium، Thorium، Firefox، Zen، LibreWolf، Floorp، Waterfox. ويُدعم Safari على macOS. ثبّت الإضافة في كل متصفح على حدة.</translation>
+        </message>
+        <message>
             <source>Auralis could no longer find the saved automatic setup.</source>
             <translation>تعذّر على Auralis العثور على الإعداد التلقائي المحفوظ.</translation>
         </message>
@@ -2411,6 +2415,38 @@ Info hash %3</source>
             <source>Return to the full layout</source>
             <translation>العودة إلى العرض الكامل</translation>
         </message>
+        <message>
+            <source>Compressed</source>
+            <translation>ملفات مضغوطة</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>مستندات</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>موسيقى</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>برامج</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>فيديو</translation>
+        </message>
+        <message>
+            <source>Torrents</source>
+            <translation>تورنت</translation>
+        </message>
+        <message>
+            <source>Main download queue</source>
+            <translation>قائمة التنزيل الرئيسية</translation>
+        </message>
+        <message>
+            <source>Synchronization queue</source>
+            <translation>قائمة المزامنة</translation>
+        </message>
     </context>
     <context>
         <name>MaterialTheme</name>
@@ -2747,6 +2783,18 @@ Info hash %3</source>
     </context>
     <context>
         <name>SettingsAppearance</name>
+        <message>
+            <source>%1 pages</source>
+            <translation>%1 صفحات</translation>
+        </message>
+        <message>
+            <source>Not opened yet</source>
+            <translation>لم تُفتح بعد</translation>
+        </message>
+        <message>
+            <source>Windows cut to shards always show the glass, not a custom color, image or video background.</source>
+            <translation>النوافذ المقسّمة إلى شظايا تعرض الزجاج دائمًا، لا خلفية بلون أو صورة أو فيديو مخصص.</translation>
+        </message>
         <message>
             <source>Materials and color</source>
             <translation>الخامات والألوان</translation>
@@ -3913,6 +3961,18 @@ Info hash %3</source>
     <context>
         <name>SettingsWindow</name>
         <message>
+            <source>%1 pages inside</source>
+            <translation>تحتوي على %1 صفحات</translation>
+        </message>
+        <message>
+            <source>More below</source>
+            <translation>المزيد بالأسفل</translation>
+        </message>
+        <message>
+            <source>More below: %1</source>
+            <translation>المزيد بالأسفل: %1</translation>
+        </message>
+        <message>
             <source>Settings — Auralis Download Manager</source>
             <translation>الإعدادات — مدير التنزيلات Auralis</translation>
         </message>
@@ -4347,6 +4407,118 @@ Info hash %3</source>
     </context>
     <context>
         <name>StartupSetup</name>
+        <message>
+            <source>Install optional helpers to download videos, join media, and save galleries.</source>
+            <translation>ثبّت أدوات مساعدة اختيارية لتنزيل الفيديو ودمج الوسائط وحفظ المعارض.</translation>
+        </message>
+        <message>
+            <source>%1 of %2</source>
+            <translation>%1 من %2</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>رجوع</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>المتصفح</translation>
+        </message>
+        <message>
+            <source>Choose the language you use every day. Every window follows it at once.</source>
+            <translation>اختر اللغة التي تستخدمها كل يوم، وستتبعها كل النوافذ فورًا.</translation>
+        </message>
+        <message>
+            <source>Colors, shapes and motion are in Settings, under Appearance.</source>
+            <translation>الألوان والأشكال والحركة موجودة في الإعدادات ضمن المظهر.</translation>
+        </message>
+        <message>
+            <source>Copy a link anywhere and Auralis offers to download it.</source>
+            <translation>انسخ رابطًا من أي مكان وسيعرض Auralis تنزيله.</translation>
+        </message>
+        <message>
+            <source>Cut the windows into shards</source>
+            <translation>قسّم النوافذ إلى شظايا</translation>
+        </message>
+        <message>
+            <source>Double-click a download to open its window.</source>
+            <translation>انقر نقرًا مزدوجًا على تنزيل لفتح نافذته.</translation>
+        </message>
+        <message>
+            <source>Download from any page</source>
+            <translation>نزّل من أي صفحة</translation>
+        </message>
+        <message>
+            <source>Downloads</source>
+            <translation>التنزيلات</translation>
+        </message>
+        <message>
+            <source>Each file arrives over several connections at once. Watch every part fill up.</source>
+            <translation>يصل كل ملف عبر عدة اتصالات في الوقت نفسه. شاهد كل جزء وهو يمتلئ.</translation>
+        </message>
+        <message>
+            <source>Faster, in parts</source>
+            <translation>أسرع، على أجزاء</translation>
+        </message>
+        <message>
+            <source>Finish</source>
+            <translation>إنهاء</translation>
+        </message>
+        <message>
+            <source>Get videos and galleries</source>
+            <translation>احصل على الفيديوهات والمعارض</translation>
+        </message>
+        <message>
+            <source>Helpers</source>
+            <translation>الأدوات المساعدة</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>اللغة</translation>
+        </message>
+        <message>
+            <source>Looks</source>
+            <translation>المظهر</translation>
+        </message>
+        <message>
+            <source>Make the glass yours</source>
+            <translation>اجعل الزجاج على ذوقك</translation>
+        </message>
+        <message>
+            <source>Open this guide again with the Set up Auralis button in Settings.</source>
+            <translation>افتح هذا الدليل مجددًا بزر إعداد Auralis في الإعدادات.</translation>
+        </message>
+        <message>
+            <source>Pick a theme. Every window changes right away.</source>
+            <translation>اختر سمة، وستتغير كل النوافذ فورًا.</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>جاهز</translation>
+        </message>
+        <message>
+            <source>Step %1 of %2: %3</source>
+            <translation>الخطوة %1 من %2: %3</translation>
+        </message>
+        <message>
+            <source>Tour</source>
+            <translation>جولة</translation>
+        </message>
+        <message>
+            <source>Videos and files on a page get a small glass button of their own.</source>
+            <translation>تحصل الفيديوهات والملفات في الصفحة على زر زجاجي صغير خاص بها.</translation>
+        </message>
+        <message>
+            <source>Welcome</source>
+            <translation>أهلًا بك</translation>
+        </message>
+        <message>
+            <source>Welcome to Auralis</source>
+            <translation>أهلًا بك في Auralis</translation>
+        </message>
+        <message>
+            <source>You are ready</source>
+            <translation>أنت جاهز</translation>
+        </message>
         <message>
             <source>Set up Auralis</source>
             <translation>إعداد Auralis</translation>
@@ -5494,6 +5666,135 @@ Info hash %3</source>
         <message>
             <source>The file does not match a listed interface font or does not support its language.</source>
             <translation>لا يطابق الملف أيًا من خطوط الواجهة المدرجة أو لا يدعم اللغة المحدّدة.</translation>
+        </message>
+    </context>
+    <context>
+        <name>SettingsMap</name>
+        <message>
+            <source>On this page</source>
+            <translation>في هذه الصفحة</translation>
+        </message>
+        <message>
+            <source>Sections on this page</source>
+            <translation>أقسام هذه الصفحة</translation>
+        </message>
+    </context>
+    <context>
+        <name>GuideScene</name>
+        <message>
+            <source>%1 connections</source>
+            <translation>%1 اتصالات</translation>
+        </message>
+        <message>
+            <source>%1 of %2 MB</source>
+            <translation>%1 من %2 م.ب</translation>
+        </message>
+        <message>
+            <source>Download</source>
+            <translation>تنزيل</translation>
+        </message>
+        <message>
+            <source>Image galleries</source>
+            <translation>معارض الصور</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>مثبّت</translation>
+        </message>
+        <message>
+            <source>Join and convert</source>
+            <translation>دمج وتحويل</translation>
+        </message>
+        <message>
+            <source>Start</source>
+            <translation>بدء</translation>
+        </message>
+        <message>
+            <source>Video downloads</source>
+            <translation>تنزيل الفيديو</translation>
+        </message>
+    </context>
+    <context>
+        <name>GuideTour</name>
+        <message>
+            <source>Add a download</source>
+            <translation>أضف تنزيلًا</translation>
+        </message>
+        <message>
+            <source>All Downloads</source>
+            <translation>كل التنزيلات</translation>
+        </message>
+        <message>
+            <source>Compressed</source>
+            <translation>ملفات مضغوطة</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>مستندات</translation>
+        </message>
+        <message>
+            <source>Downloading</source>
+            <translation>قيد التنزيل</translation>
+        </message>
+        <message>
+            <source>Every file, live</source>
+            <translation>كل ملف مباشرة</translation>
+        </message>
+        <message>
+            <source>Everything in one place</source>
+            <translation>كل شيء في مكان واحد</translation>
+        </message>
+        <message>
+            <source>Find it again</source>
+            <translation>اعثر عليه مجددًا</translation>
+        </message>
+        <message>
+            <source>Finished</source>
+            <translation>مكتمل</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>موسيقى</translation>
+        </message>
+        <message>
+            <source>Paste a link here, or just copy one: Auralis notices it.</source>
+            <translation>الصق رابطًا هنا، أو انسخه فقط وسيلاحظه Auralis.</translation>
+        </message>
+        <message>
+            <source>Sort the list by state here, or by kind of file below.</source>
+            <translation>رتّب القائمة هنا حسب الحالة، أو حسب نوع الملف بالأسفل.</translation>
+        </message>
+        <message>
+            <source>Speed, themes and browsers are in Settings.</source>
+            <translation>السرعة والسمات والمتصفحات في الإعدادات.</translation>
+        </message>
+        <message>
+            <source>Start, pause, remove</source>
+            <translation>ابدأ، أوقف، احذف</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>متوقف</translation>
+        </message>
+        <message>
+            <source>The top buttons work on the downloads you select.</source>
+            <translation>تعمل الأزرار العلوية على التنزيلات التي تحددها.</translation>
+        </message>
+        <message>
+            <source>The whole speed of all downloads shows down here.</source>
+            <translation>تظهر هنا السرعة الإجمالية لكل التنزيلات.</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>فيديو</translation>
+        </message>
+        <message>
+            <source>Watch each file fill up. Double-click one to see its parts.</source>
+            <translation>شاهد كل ملف وهو يمتلئ. انقر نقرًا مزدوجًا لرؤية أجزائه.</translation>
+        </message>
+        <message>
+            <source>Your speed</source>
+            <translation>سرعتك</translation>
         </message>
     </context>
 </TS>

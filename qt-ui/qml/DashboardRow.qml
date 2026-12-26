@@ -23,6 +23,8 @@ Item {
     required property real indicatorWidth
     required property real timeWidth
     property bool cursorFocused: false
+    // The list's traveling selection lies under this row, so the row shows none of its own.
+    property bool carried: false
     property string transferState: ""
     property bool transferring: false
     property bool animationsAllowed: true
@@ -61,6 +63,7 @@ Item {
             && !MaterialTheme.reducedMotion && WindowAppearance.connectionAnimation !== "none"
     }
 
+    signal pointed(bool over)
     signal selected(int modifiers)
     signal opened()
     signal optionsRequested()
@@ -72,36 +75,19 @@ Item {
     Accessible.selected: chosen
     Accessible.onPressAction: row.opened()
 
-    Rectangle {
+    DashboardRowFace {
         anchors.fill: parent
-        radius: row.classicMode ? 0 : row.colors.panelRadius || (row.studioChrome ? 5 : 8)
-        color: row.chosen
-            ? (row.studioChrome && row.colors.navigationFill
-                ? row.colors.rowSelectionFill || row.colors.navigationFill
-                : Qt.alpha(row.colors.accent, row.colors.light ? .22 : .20))
-            : pointer.containsMouse ? Qt.alpha(row.studioChrome ? row.colors.ink : row.colors.accent,
-                                               row.studioChrome ? .055 : .11) : "transparent"
-        Behavior on color { ColorAnimation { duration: MaterialTheme.reducedMotion ? 0 : 170; easing.type: Easing.OutCubic } }
-        border.width: row.cursorFocused || (row.chosen && !row.studioChrome) ? 1 : 0
-        border.color: row.studioChrome ? row.colors.menuRail || row.colors.accent
-            : Qt.alpha(row.colors.accent, row.cursorFocused ? .9 : .66)
-
-        Rectangle {
-            visible: !row.classicMode && row.studioChrome && row.chosen
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.margins: 2
-            width: 3
-            radius: 1.5
-            color: row.colors.menuRail || row.colors.accent
-        }
+        colors: row.colors
+        classicMode: row.classicMode
+        chosen: row.chosen && !row.carried
+        focused: row.cursorFocused && !row.carried
     }
 
     MouseArea {
         id: pointer
         anchors.fill: parent
         hoverEnabled: true
+        onContainsMouseChanged: row.pointed(containsMouse)
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)

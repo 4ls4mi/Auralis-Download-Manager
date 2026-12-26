@@ -85,6 +85,7 @@ ColumnLayout {
 
         Label {
             Layout.fillWidth: true
+            property bool sectionHeading: true
             text: script.caption
             color: root.colors.text
             font.weight: Font.DemiBold
@@ -158,6 +159,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label {
+            property bool sectionHeading: true
             text: qsTr("Font size")
             color: root.colors.text
             font.weight: Font.DemiBold

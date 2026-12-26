@@ -95,6 +95,7 @@ ColumnLayout {
     Component.onCompleted: if (currentPage) loadHistory()
 
     component Heading: Label {
+        property bool sectionHeading: true
         Layout.fillWidth: true
         color: root.colors.text
         font.pixelSize: TypographyScale.pixels(17)
@@ -237,7 +238,7 @@ ColumnLayout {
                 spacing: 7
                 RowLayout {
                     Layout.fillWidth: true
-                    Heading { text: qsTr("Auralis %1").arg(noteCard.modelData.version) }
+                    Heading { sectionHeading: false; text: qsTr("Auralis %1").arg(noteCard.modelData.version) }
                     GlassButton {
                         text: qsTr("View on GitHub")
                         Accessible.name: qsTr("View Auralis %1 on GitHub").arg(noteCard.modelData.version)

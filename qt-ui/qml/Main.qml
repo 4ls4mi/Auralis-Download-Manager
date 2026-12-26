@@ -44,8 +44,10 @@ AuralisWindow {
     readonly property bool violetRail: materialLayout === "violetRail"
     readonly property bool fogSlate: materialLayout === "fogSlate"
     readonly property bool coralSlate: materialLayout === "coralSlate"
-    readonly property bool fracturedLayout: materialLayout === "fracturedPearl"
-    readonly property bool workspaceToolbar: !compactView && (materialDashboard || fracturedLayout)
+    // Fractured Acrylic has its own arrangement; any other theme cut to shards keeps its own.
+    readonly property bool pearlLayout: materialLayout === "fracturedPearl"
+    readonly property bool fracturedLayout: MaterialTheme.shardWindows
+    readonly property bool workspaceToolbar: !compactView && (materialDashboard || pearlLayout)
     readonly property bool tightFracturedLayout: fracturedLayout && height / interfaceScale < 350
     readonly property bool roomyFracturedLayout: fracturedLayout && !compactView && !tightFracturedLayout
     readonly property bool mirroredLayout: Qt.application.layoutDirection === Qt.RightToLeft
@@ -110,9 +112,18 @@ AuralisWindow {
     readonly property int layoutInset: visibility === Window.Maximized ? 0 : fracturedLayout ? (tightFracturedLayout ? 4 : roomyFracturedLayout ? 10 : 7) : compactView || classicLayout ? 5 : 8
     readonly property int frameBleed: frameCornerRadius > 0 ? layoutInset : 0
     readonly property bool online: engine.ready
+    // The engine names its own categories and queues in English; names the user typed stay theirs.
+    readonly property var engineNames: ({
+        "Compressed": qsTr("Compressed"), "Documents": qsTr("Documents"), "Music": qsTr("Music"),
+        "Programs": qsTr("Programs"), "Video": qsTr("Video"), "Torrents": qsTr("Torrents"),
+        "Main download queue": qsTr("Main download queue"), "Synchronization queue": qsTr("Synchronization queue")
+    })
+    function shownName(name) {
+        return engineNames.hasOwnProperty(name) ? engineNames[name] : name
+    }
     readonly property string filterTitle: filterType === "category"
-        ? ((categories.find(category => category.key === filterKey) || {}).name || filterKey)
-        : filterType === "queue" ? filterKey
+        ? shownName((categories.find(category => category.key === filterKey) || {}).name || filterKey)
+        : filterType === "queue" ? shownName(filterKey)
         : ((statusFilters.find(filter => filter.key === filterKey) || {}).label || qsTr("All Downloads"))
     readonly property var statusFilters: [
         {key: "all", label: qsTr("All Downloads"), icon: "downloads"},
@@ -1112,7 +1123,7 @@ AuralisWindow {
                 delegate: AppMenuItem {
                     required property var modelData
                     symbol: "queue"
-                    text: modelData.name
+                    text: root.shownName(modelData.name)
                     onTriggered: root.itemAction("queue-add", root.currentItem, modelData.name)
                 }
                 onObjectAdded: (index, object) => queueMenu.insertItem(index, object)
@@ -1242,6 +1253,7 @@ AuralisWindow {
             owner: libraryButton
             // The wide sweep's ribbon carries on from the chosen button, so its face stays flat.
             presence: 0
+            glide: libraryGlide
             raised: !root.wideSweepVisible
             chosen: libraryButton.checked && !root.wideSweepVisible
             radius: root.wideSweepVisible ? 0 : root.materialDashboard ? 8 : 6
@@ -1315,6 +1327,7 @@ AuralisWindow {
                 background: GlassFace {
                     owner: categoryChoice
                     chosen: treeRow.selected
+                    glide: libraryGlide
                     presence: 0
                     raised: false
                     radius: 4
@@ -1366,6 +1379,7 @@ AuralisWindow {
     component LibraryScrollBar: GlassScrollBar {}
 
     component CommandMenuButton: AppMenuButton {
+        glide: menuGlide
         property string symbol: ""
         Layout.fillWidth: root.sideMenus
         Layout.minimumWidth: root.sideMenus ? 0 : -1
@@ -1631,7 +1645,7 @@ AuralisWindow {
                     width: titleShell.separateTools ? Math.max(0, parent.width - titleShell.toolsLaneWidth - 4) : parent.width
                     anchors.left: parent.left
                     LayoutMirroring.enabled: false
-                    active: root.fracturedLayout
+                    active: root.fracturedLayout && !root.sideMenus
                     sourceComponent: FracturedBand {
                         edge: "menu"
                         cuts: menuPanel.splitCenter ? root.orientFractureCuts([
@@ -1656,6 +1670,7 @@ AuralisWindow {
                     border.color: Qt.alpha(MaterialTheme.menuColors.ink, .14)
                 }
 
+                GlassGlide { id: menuGlide; objectName: "menuGlide"; anchors.fill: parent }
                 GridLayout {
                     anchors.fill: parent
                     // The strip ends before the window buttons' shard, on the right in every language.
@@ -1803,6 +1818,7 @@ AuralisWindow {
                     roundedPanel: !root.classicLayout
                     fracturedEdge: root.fracturedLayout && !root.workspaceToolbar ? "menu" : ""
                 }
+                GlassGlide { id: actionGlide; objectName: "actionGlide"; anchors.fill: parent }
                 RowLayout {
                     id: actionControls
                     visible: !root.classicLayout
@@ -1840,6 +1856,7 @@ AuralisWindow {
                                 : root.compact ? 41 : 54
                             Layout.preferredHeight: root.compactView ? 30 : root.fogSlate ? 39 : 36
                             action: modelData.command
+                            glide: bare ? actionGlide : null
                             bare: !showLabel
                             filled: (root.workspaceToolbar && primaryCommand) || fogResume
                             leftPadding: showLabel ? 13 : 4
@@ -1914,6 +1931,7 @@ AuralisWindow {
                             background: GlassFace {
                                 owner: classicTool
                                 presence: 0
+                                glide: actionGlide
                                 face: MaterialTheme.paneFace(root.colors.light, classicTool.down, classicTool.hovered || classicTool.visualFocus, false, true)
                                 light: root.colors.light
                                 focusColor: root.colors.mdm?.focusRing || root.colors.accent
@@ -2012,8 +2030,19 @@ AuralisWindow {
                 visible: root.sideMenus && root.violetRail
                 Layout.fillHeight: true
                 Layout.preferredWidth: 45
+                Loader {
+                    anchors.fill: parent
+                    active: root.fracturedLayout && violetMenuDock.visible
+                    sourceComponent: FracturedPanel {
+                        edge: "rail"
+                        face: root.colors.menuOverride || root.colors.railFill || root.colors.accent
+                        ink: root.colors.sidebarInk || root.colors.ink
+                        forceOpaque: Boolean(root.colors.menuOverride)
+                    }
+                }
                 Rectangle {
                     anchors.fill: parent
+                    visible: !root.fracturedLayout
                     radius: 12
                     readonly property color face: root.colors.menuOverride || root.colors.railFill || root.colors.accent
                     color: root.materialGlass && !root.colors.menuOverride ? Qt.alpha(face,
@@ -2052,6 +2081,10 @@ AuralisWindow {
                         x: libraryScroll.mirrored ? 0 : libraryScroll.width - width
                         height: libraryScroll.availableHeight
                     }
+                    Item {
+                    implicitWidth: libraryRows.width
+                    implicitHeight: libraryRows.height
+                    GlassGlide { id: libraryGlide; objectName: "libraryGlide"; anchors.fill: parent }
                     Column {
                         id: libraryRows
                         width: libraryScroll.availableWidth
@@ -2087,7 +2120,7 @@ AuralisWindow {
                                 required property int index
                                 width: parent.width
                                 height: 29
-                                text: modelData.name
+                                text: root.shownName(modelData.name)
                                 symbol: "folder"
                                 checked: root.filterType === "category" && root.filterKey === modelData.key
                                 accent: MaterialTheme.navigationColor(index + 2, root.fogSlate || root.colors.light)
@@ -2111,7 +2144,7 @@ AuralisWindow {
                                 required property int index
                                 width: parent.width
                                 height: 29
-                                text: modelData.name
+                                text: root.shownName(modelData.name)
                                 symbol: "queue"
                                 count: String(modelData.ids.length)
                                 checked: root.filterType === "queue" && root.filterKey === modelData.name
@@ -2172,7 +2205,7 @@ AuralisWindow {
                                 delegate: ClassicCategoryRow {
                                     required property var modelData
                                     readonly property string key: String(modelData.key).toLowerCase()
-                                    text: modelData.name
+                                    text: root.shownName(modelData.name)
                                     level: 1
                                     iconName: ["compressed", "documents", "music", "programs", "video", "torrents"].includes(key)
                                         ? "cat-" + key : "cat-folder"
@@ -2225,7 +2258,7 @@ AuralisWindow {
                                 delegate: ClassicCategoryRow {
                                     required property var modelData
                                     level: 1
-                                    text: modelData.name
+                                    text: root.shownName(modelData.name)
                                     iconName: "cat-folder"
                                     count: String(modelData.ids.length)
                                     selected: root.filterType === "queue" && root.filterKey === modelData.name
@@ -2233,6 +2266,7 @@ AuralisWindow {
                                 }
                             }
                         }
+                    }
                     }
                 }
                 Item {
@@ -2349,7 +2383,7 @@ AuralisWindow {
                         Item { Layout.fillWidth: true }
                     }
                     RowLayout {
-                        visible: !root.compactView && (root.coralSlate || root.fracturedLayout)
+                        visible: !root.compactView && (root.coralSlate || root.pearlLayout)
                             && root.height / root.interfaceScale >= 580
                         Layout.fillWidth: true
                         Layout.minimumHeight: 76
@@ -2594,6 +2628,46 @@ AuralisWindow {
                                 ctx.stroke()
                             }
                         }
+                        // One selection and one pointer light travel through the rows; further
+                        // chosen rows of a larger selection show their own.
+                        GlideFrame {
+                            id: rowGlide
+                            z: -1
+                            objectName: "downloadListGlide"
+                            readonly property DashboardRow row: followed as DashboardRow
+                            aim: list.currentItem
+                            shown: row !== null && row.chosen
+                            DashboardRowFace {
+                                anchors.fill: parent
+                                colors: root.colors
+                                classicMode: root.classicLayout
+                                chosen: true
+                                focused: rowGlide.row?.cursorFocused ?? false
+                            }
+                        }
+                        GlideFrame {
+                            id: rowPointerGlide
+                            z: -2
+                            objectName: "downloadListPointerGlide"
+                            property DashboardRow row: null
+                            property bool pointing: false
+                            function point(item, on) {
+                                if (on) {
+                                    row = item
+                                    pointing = true
+                                } else if (row === item) {
+                                    pointing = false
+                                }
+                            }
+                            aim: row
+                            shown: pointing && row !== null && !row.chosen
+                            DashboardRowFace {
+                                anchors.fill: parent
+                                colors: root.colors
+                                classicMode: root.classicLayout
+                                hovered: true
+                            }
+                        }
                         ScrollBar.horizontal: GlassScrollBar {
                             policy: root.classicLayout ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         }
@@ -2663,6 +2737,8 @@ AuralisWindow {
                             recoveryLabel: root.recoveryLabels[visual.recovery_stage] || ""
                             telemetry: visual
                             speedSamples: root.transferSpeedHistory[transferId] || []
+                            carried: chosen && rowGlide.followed === downloadRow
+                            onPointed: over => rowPointerGlide.point(downloadRow, over)
                             onSelected: modifiers => root.selectRow(index, modifiers)
                             onOpened: root.openRow(transferId, status)
                             onOptionsRequested: {
@@ -2737,7 +2813,7 @@ AuralisWindow {
             Loader {
                 id: recentRail
                 objectName: "recentDownloadsSidebar"
-                visible: root.fracturedLayout && root.showSidebar && !root.compactView && workspace.width >= 1030
+                visible: root.pearlLayout && root.showSidebar && !root.compactView && workspace.width >= 1030
                 active: visible
                 Layout.preferredWidth: 183
                 Layout.fillHeight: true

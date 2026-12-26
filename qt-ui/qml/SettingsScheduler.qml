@@ -114,6 +114,7 @@ ColumnLayout {
     }
 
     Label {
+        property bool sectionHeading: true
         text: qsTr("Queue schedule")
         color: root.colors.text
         font.weight: Font.DemiBold

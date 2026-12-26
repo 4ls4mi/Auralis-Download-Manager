@@ -609,6 +609,12 @@ int main(int argc, char **argv)
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
                            QDir(profile).filePath(QStringLiteral("qt-settings")));
     }
+    // Development runs keep their choices away from the installed app's.
+    const QString ownSettings = qEnvironmentVariable("AURALIS_TEST_SETTINGS_DIR");
+    if (!smoke && !ownSettings.isEmpty() && QDir::isAbsolutePath(ownSettings)) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, ownSettings);
+    }
     const QByteArray inheritedScale = qgetenv("QT_SCALE_FACTOR");
     const int activeInterfaceScale = Typography::applyStartupInterfaceScale();
     QApplication app(argc, argv);
@@ -676,19 +682,30 @@ void seedFreshProfile(const QString &profile)
         return;
     settings.setValue(QStringLiteral("WindowAppearance/saved"), QString::fromUtf8(appearance.readAll()));
     settings.setValue(QStringLiteral("FirstLaunchSetup/languagePending"), true);
-    settings.setValue(QStringLiteral("MainWindow/fullWidth"), 810);
-    settings.setValue(QStringLiteral("MainWindow/fullHeight"), 525);
-    settings.setValue(QStringLiteral("SettingsWindowLayout/initialWidth"), 675);
-    settings.setValue(QStringLiteral("SettingsWindowLayout/initialHeight"), 520);
-    settings.setValue(QStringLiteral("TransferWindowLayout/compactView"), true);
-    settings.setValue(QStringLiteral("TransferWindowLayout/initialCompactWidth"), 510);
-    settings.setValue(QStringLiteral("TransferWindowLayout/initialCompactHeight"), 290);
-    settings.setValue(QStringLiteral("Typography/interfaceScalePercent"), 100);
+    settings.setValue(QStringLiteral("MainWindow/fullWidth"), 912);
+    settings.setValue(QStringLiteral("MainWindow/fullHeight"), 627);
+    settings.setValue(QStringLiteral("MainWindow/compactWidth"), 685);
+    settings.setValue(QStringLiteral("MainWindow/compactHeight"), 410);
+    settings.setValue(QStringLiteral("SettingsWindowLayout/initialWidth"), 1159);
+    settings.setValue(QStringLiteral("SettingsWindowLayout/initialHeight"), 770);
+    settings.setValue(QStringLiteral("TransferWindowLayout/compactView"), false);
+    settings.setValue(QStringLiteral("TransferWindowLayout/initialCompactWidth"), 556);
+    settings.setValue(QStringLiteral("TransferWindowLayout/initialCompactHeight"), 415);
+    settings.setValue(QStringLiteral("TransferWindowLayout/initialExpandedWidth"), 807);
+    settings.setValue(QStringLiteral("TransferWindowLayout/initialExpandedHeight"), 508);
+    settings.setValue(QStringLiteral("DetachedWindowLayout/addDownloadWindow/width"), 758);
+    settings.setValue(QStringLiteral("DetachedWindowLayout/addDownloadWindow/height"), 544);
+    settings.setValue(QStringLiteral("DetachedWindowLayout/downloadCompleteWindow/width"), 649);
+    settings.setValue(QStringLiteral("DetachedWindowLayout/downloadCompleteWindow/height"), 480);
+    settings.setValue(QStringLiteral("UpdateNotices/automaticChecks"), true);
+    settings.setValue(QStringLiteral("UpdateNotices/automaticInstall"), true);
+    settings.setValue(QStringLiteral("UpdateNotices/presentation"), QStringLiteral("toast"));
+    settings.setValue(QStringLiteral("Typography/interfaceScalePercent"), 105);
     settings.setValue(QStringLiteral("Typography/fontPreferences"), QVariantMap{
         {QStringLiteral("englishFamily"), QStringLiteral("Arial")},
         {QStringLiteral("arabicFamily"), QStringLiteral("Arial")},
-        {QStringLiteral("sizePercent"), 100},
-        {QStringLiteral("weight"), 700}
+        {QStringLiteral("sizePercent"), 105},
+        {QStringLiteral("weight"), 400}
     });
     settings.sync();
 }

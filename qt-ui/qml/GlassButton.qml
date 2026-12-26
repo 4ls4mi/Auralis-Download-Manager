@@ -11,6 +11,8 @@ Basic.Button {
     property bool filled: false
     // Bare: no pane until the pointer comes, for toolbars, title bars and lists.
     property bool bare: false
+    // The traveling panes of the group this button belongs to (see GlassGlide).
+    property var glide: null
     // A color the user gave this kind of button, or a sample that shows a theme's own, stays.
     property bool colored: customTint.length > 0
     readonly property color paneFace: MaterialTheme.paneFace(materialPalette.light, enabled && down,
@@ -85,6 +87,8 @@ Basic.Button {
         chosen: control.selectedFace
         face: control.colored ? control.faceColor : control.paneFace
         presence: control.bare ? 0 : 1
+        glide: control.colored ? null : control.glide
+        restFace: MaterialTheme.paneFace(control.materialPalette.light, false, false, false, control.bare)
         tone: control.colored ? control.vividAccent : "#ffffff"
         light: control.materialPalette.light
         focusColor: control.mdmColors?.focusRing || MaterialTheme.mix(control.iconInk, control.buttonInk, .30, 1)

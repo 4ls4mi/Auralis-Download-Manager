@@ -25,6 +25,8 @@ Item {
     readonly property int halfCycle: 920 + (symbol.length % 6) * 90
 
     readonly property var paths: ({
+        gem: "M7 4 L17 4 L21 10 L12 21 L3 10 Z M3 10 L21 10 M12 21 L8 10 L10 4 M12 21 L16 10 L14 4",
+        tick: "M5 12.5 L10 17.5 L19.5 6.5",
         app: "M4 4 H20 V20 H4 Z M12 6 V15 M8 11 L12 15 L16 11",
         studioMark: "M2 15 C5 15 6 6 10 6 C14 6 15 18 18 18 C20 18 21 12 22 12",
         support: "M12 20 L4.8 13 C.6 8.8 4.3 3.5 8.1 4.8 C9.8 5.3 10.9 6.3 12 7.8 C13.1 6.3 14.2 5.3 15.9 4.8 C19.7 3.5 23.4 8.8 19.2 13 Z",

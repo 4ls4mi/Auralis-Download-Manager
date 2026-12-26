@@ -492,6 +492,10 @@
     <context>
         <name>BrowserSetupOptions</name>
         <message>
+            <source>With the Auralis extension installed, download capture supports Chrome, Edge, Brave, Chromium, Vivaldi, Opera and Opera GX, Helium, Thorium, Firefox, Zen, LibreWolf, Floorp, and Waterfox. Safari is supported on macOS. Install the extension separately in each browser.</source>
+            <translation>安装 Auralis 扩展后，可在 Chrome、Edge、Brave、Chromium、Vivaldi、Opera、Opera GX、Helium、Thorium、Firefox、Zen、LibreWolf、Floorp、Waterfox 中捕获下载。Safari 仅在 macOS 上受支持。请在每个浏览器中分别安装扩展。</translation>
+        </message>
+        <message>
             <source>Auralis could no longer find the saved automatic setup.</source>
             <translation>Auralis 已找不到保存的自动设置。</translation>
         </message>
@@ -2411,6 +2415,38 @@ Info hash %3</source>
             <source>Return to the full layout</source>
             <translation>返回完整视图</translation>
         </message>
+        <message>
+            <source>Compressed</source>
+            <translation>压缩文件</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>文档</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>音乐</translation>
+        </message>
+        <message>
+            <source>Programs</source>
+            <translation>程序</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>视频</translation>
+        </message>
+        <message>
+            <source>Torrents</source>
+            <translation>种子下载</translation>
+        </message>
+        <message>
+            <source>Main download queue</source>
+            <translation>主下载队列</translation>
+        </message>
+        <message>
+            <source>Synchronization queue</source>
+            <translation>同步队列</translation>
+        </message>
     </context>
     <context>
         <name>MaterialTheme</name>
@@ -2747,6 +2783,18 @@ Info hash %3</source>
     </context>
     <context>
         <name>SettingsAppearance</name>
+        <message>
+            <source>%1 pages</source>
+            <translation>%1 个页面</translation>
+        </message>
+        <message>
+            <source>Not opened yet</source>
+            <translation>尚未打开</translation>
+        </message>
+        <message>
+            <source>Windows cut to shards always show the glass, not a custom color, image or video background.</source>
+            <translation>切成碎片的窗口始终显示玻璃，而不显示自定义颜色、图片或视频背景。</translation>
+        </message>
         <message>
             <source>Materials and color</source>
             <translation>材质与颜色</translation>
@@ -3913,6 +3961,18 @@ Info hash %3</source>
     <context>
         <name>SettingsWindow</name>
         <message>
+            <source>%1 pages inside</source>
+            <translation>内含 %1 个页面</translation>
+        </message>
+        <message>
+            <source>More below</source>
+            <translation>下方还有更多</translation>
+        </message>
+        <message>
+            <source>More below: %1</source>
+            <translation>下方还有：%1</translation>
+        </message>
+        <message>
             <source>Settings — Auralis Download Manager</source>
             <translation>设置 — Auralis 下载管理器</translation>
         </message>
@@ -4347,6 +4407,118 @@ Info hash %3</source>
     </context>
     <context>
         <name>StartupSetup</name>
+        <message>
+            <source>Install optional helpers to download videos, join media, and save galleries.</source>
+            <translation>安装可选的辅助工具，用于下载视频、合并媒体和保存图集。</translation>
+        </message>
+        <message>
+            <source>%1 of %2</source>
+            <translation>%1 / %2</translation>
+        </message>
+        <message>
+            <source>Back</source>
+            <translation>上一步</translation>
+        </message>
+        <message>
+            <source>Browser</source>
+            <translation>浏览器</translation>
+        </message>
+        <message>
+            <source>Choose the language you use every day. Every window follows it at once.</source>
+            <translation>选择你日常使用的语言，所有窗口会立即切换。</translation>
+        </message>
+        <message>
+            <source>Colors, shapes and motion are in Settings, under Appearance.</source>
+            <translation>颜色、形状和动画位于“设置”的“外观”中。</translation>
+        </message>
+        <message>
+            <source>Copy a link anywhere and Auralis offers to download it.</source>
+            <translation>在任何地方复制链接，Auralis 都会提示下载。</translation>
+        </message>
+        <message>
+            <source>Cut the windows into shards</source>
+            <translation>将窗口切成碎片</translation>
+        </message>
+        <message>
+            <source>Double-click a download to open its window.</source>
+            <translation>双击某个下载即可打开它的窗口。</translation>
+        </message>
+        <message>
+            <source>Download from any page</source>
+            <translation>从任何网页下载</translation>
+        </message>
+        <message>
+            <source>Downloads</source>
+            <translation>下载</translation>
+        </message>
+        <message>
+            <source>Each file arrives over several connections at once. Watch every part fill up.</source>
+            <translation>每个文件同时通过多个连接下载，你可以看到每一段逐渐填满。</translation>
+        </message>
+        <message>
+            <source>Faster, in parts</source>
+            <translation>分段下载，更快</translation>
+        </message>
+        <message>
+            <source>Finish</source>
+            <translation>完成</translation>
+        </message>
+        <message>
+            <source>Get videos and galleries</source>
+            <translation>获取视频和图集</translation>
+        </message>
+        <message>
+            <source>Helpers</source>
+            <translation>辅助工具</translation>
+        </message>
+        <message>
+            <source>Language</source>
+            <translation>语言</translation>
+        </message>
+        <message>
+            <source>Looks</source>
+            <translation>外观</translation>
+        </message>
+        <message>
+            <source>Make the glass yours</source>
+            <translation>打造你的玻璃</translation>
+        </message>
+        <message>
+            <source>Open this guide again with the Set up Auralis button in Settings.</source>
+            <translation>可在“设置”中用“设置 Auralis”按钮再次打开本指南。</translation>
+        </message>
+        <message>
+            <source>Pick a theme. Every window changes right away.</source>
+            <translation>选择一个主题，所有窗口立即改变。</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>就绪</translation>
+        </message>
+        <message>
+            <source>Step %1 of %2: %3</source>
+            <translation>第 %1 步，共 %2 步：%3</translation>
+        </message>
+        <message>
+            <source>Tour</source>
+            <translation>导览</translation>
+        </message>
+        <message>
+            <source>Videos and files on a page get a small glass button of their own.</source>
+            <translation>网页上的视频和文件会带有一个小玻璃按钮。</translation>
+        </message>
+        <message>
+            <source>Welcome</source>
+            <translation>欢迎</translation>
+        </message>
+        <message>
+            <source>Welcome to Auralis</source>
+            <translation>欢迎使用 Auralis</translation>
+        </message>
+        <message>
+            <source>You are ready</source>
+            <translation>一切就绪</translation>
+        </message>
         <message>
             <source>Set up Auralis</source>
             <translation>设置 Auralis</translation>
@@ -5494,6 +5666,135 @@ Info hash %3</source>
         <message>
             <source>The file does not match a listed interface font or does not support its language.</source>
             <translation>文件与列表中的界面字体不匹配，或不支持该字体对应的语言。</translation>
+        </message>
+    </context>
+    <context>
+        <name>SettingsMap</name>
+        <message>
+            <source>On this page</source>
+            <translation>本页内容</translation>
+        </message>
+        <message>
+            <source>Sections on this page</source>
+            <translation>本页的各个部分</translation>
+        </message>
+    </context>
+    <context>
+        <name>GuideScene</name>
+        <message>
+            <source>%1 connections</source>
+            <translation>%1 个连接</translation>
+        </message>
+        <message>
+            <source>%1 of %2 MB</source>
+            <translation>%1 / %2 MB</translation>
+        </message>
+        <message>
+            <source>Download</source>
+            <translation>下载</translation>
+        </message>
+        <message>
+            <source>Image galleries</source>
+            <translation>图片图集</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>已安装</translation>
+        </message>
+        <message>
+            <source>Join and convert</source>
+            <translation>合并与转换</translation>
+        </message>
+        <message>
+            <source>Start</source>
+            <translation>开始</translation>
+        </message>
+        <message>
+            <source>Video downloads</source>
+            <translation>视频下载</translation>
+        </message>
+    </context>
+    <context>
+        <name>GuideTour</name>
+        <message>
+            <source>Add a download</source>
+            <translation>添加下载</translation>
+        </message>
+        <message>
+            <source>All Downloads</source>
+            <translation>所有下载</translation>
+        </message>
+        <message>
+            <source>Compressed</source>
+            <translation>压缩文件</translation>
+        </message>
+        <message>
+            <source>Documents</source>
+            <translation>文档</translation>
+        </message>
+        <message>
+            <source>Downloading</source>
+            <translation>正在下载</translation>
+        </message>
+        <message>
+            <source>Every file, live</source>
+            <translation>实时查看每个文件</translation>
+        </message>
+        <message>
+            <source>Everything in one place</source>
+            <translation>一切尽在一处</translation>
+        </message>
+        <message>
+            <source>Find it again</source>
+            <translation>轻松找到</translation>
+        </message>
+        <message>
+            <source>Finished</source>
+            <translation>已完成</translation>
+        </message>
+        <message>
+            <source>Music</source>
+            <translation>音乐</translation>
+        </message>
+        <message>
+            <source>Paste a link here, or just copy one: Auralis notices it.</source>
+            <translation>在此粘贴链接，或只需复制，Auralis 会自动发现。</translation>
+        </message>
+        <message>
+            <source>Sort the list by state here, or by kind of file below.</source>
+            <translation>在这里按状态筛选，或在下方按文件类型筛选。</translation>
+        </message>
+        <message>
+            <source>Speed, themes and browsers are in Settings.</source>
+            <translation>速度、主题和浏览器都在“设置”中。</translation>
+        </message>
+        <message>
+            <source>Start, pause, remove</source>
+            <translation>开始、暂停、移除</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>已停止</translation>
+        </message>
+        <message>
+            <source>The top buttons work on the downloads you select.</source>
+            <translation>顶部按钮作用于你选中的下载。</translation>
+        </message>
+        <message>
+            <source>The whole speed of all downloads shows down here.</source>
+            <translation>这里显示所有下载的总速度。</translation>
+        </message>
+        <message>
+            <source>Video</source>
+            <translation>视频</translation>
+        </message>
+        <message>
+            <source>Watch each file fill up. Double-click one to see its parts.</source>
+            <translation>看着每个文件逐渐填满，双击可查看各个分段。</translation>
+        </message>
+        <message>
+            <source>Your speed</source>
+            <translation>你的速度</translation>
         </message>
     </context>
 </TS>

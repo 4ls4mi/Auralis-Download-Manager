@@ -174,6 +174,7 @@ ColumnLayout {
     }
 
     component Heading: Label {
+        property bool sectionHeading: true
         Layout.fillWidth: true
         color: root.colors.text
         font.pixelSize: TypographyScale.pixels(17)

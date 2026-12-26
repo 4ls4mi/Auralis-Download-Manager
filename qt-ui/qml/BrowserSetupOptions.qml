@@ -147,6 +147,7 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true
+        property bool sectionHeading: true
         text: qsTr("Auralis browser extension")
         color: root.colors.ink
         font.pixelSize: TypographyScale.pixels(17)
